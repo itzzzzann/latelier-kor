@@ -31,6 +31,31 @@ class Settings(BaseSettings):
     ai_api_url: str = ""
     ai_api_key: str = ""
     ai_timeout_seconds: int = 20
+    ai_max_attempts: int = 3            # BR-09
+    ai_model: str = "gpt-4o-mini"
+
+    # Сховище фото: "s3" (MinIO) або "memory" (тести)
+    storage_backend: str = "s3"
+    max_photo_mb: int = 15              # BR-07
+
+    # Посилання в листах
+    frontend_url: str = "http://localhost:8080"
+
+    # SMTP (якщо не задано – листи пишуться в журнал)
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = "L'Atelier Kor <no-reply@latelier.local>"
+
+    # Предметні параметри
+    checkin_interval_days: int = 14
+    verify_token_hours: int = 24        # BR-16
+    reset_token_hours: int = 1
+
+    @property
+    def is_dev(self) -> bool:
+        return self.environment in ("development", "test")
 
 
 @lru_cache

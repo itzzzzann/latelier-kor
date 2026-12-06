@@ -4,11 +4,20 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import health
 from app.core.config import get_settings
+from app.modules.accounts.router import router as accounts
+from app.modules.admin.router import router as admin
+from app.modules.analytics.router import router as analytics
+from app.modules.care.router import router as care
+from app.modules.catalog.router import router as catalog
+from app.modules.monitoring.router import router as monitoring
+from app.modules.notifications.router import router as notifications
+from app.modules.reports.router import router as reports
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title=settings.app_name, version="0.1.0")
+    app = FastAPI(title=settings.app_name, version="1.0.0",
+                  description="API платформи моніторингу б’юті-рутини та прогнозу відрощування волосся")
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -16,7 +25,8 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    app.include_router(health.router, prefix=settings.api_prefix)
+    for r in (health.router, accounts, catalog, care, monitoring, analytics, notifications, reports, admin):
+        app.include_router(r, prefix=settings.api_prefix)
     return app
 
 

@@ -8,6 +8,20 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: latelier
+          POSTGRES_PASSWORD: latelier
+          POSTGRES_DB: latelier_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U latelier" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://latelier:latelier@localhost:5432/latelier_test
+      ENVIRONMENT: test
+      STORAGE_BACKEND: memory
     defaults:
       run:
         working-directory: backend
@@ -19,6 +33,11 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: pytest -q
+      - name: Alembic migration
+        run: |
+          psql postgresql://latelier:latelier@localhost:5432/postgres -c 'CREATE DATABASE latelier_mig'
+          DATABASE_URL=postgresql+psycopg://latelier:latelier@localhost:5432/latelier_mig alembic upgrade head
+          DATABASE_URL=postgresql+psycopg://latelier:latelier@localhost:5432/latelier_mig python -m app.cli demo
 
   frontend:
     runs-on: ubuntu-latest
