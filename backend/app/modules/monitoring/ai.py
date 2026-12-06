@@ -145,6 +145,8 @@ class DemoAIClient:
 
 def get_ai_client() -> IAIClient:
     s = get_settings()
+    if s.ai_provider == "demo":
+        return DemoAIClient()
     if s.ai_provider == "anthropic" and s.ai_api_key:
         return AnthropicAIClient()
     if s.ai_api_url:

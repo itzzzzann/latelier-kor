@@ -50,6 +50,16 @@ class Settings(BaseSettings):
     smtp_port: int = 587
     smtp_user: str = ""
     smtp_password: str = ""
+    # Web Push (PWA): якщо ключі не задано, вони генеруються й зберігаються в keys_dir
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    vapid_subject: str = "mailto:admin@latelier.app"
+    keys_dir: str = "/data/photos/.keys"
+    # Демо-розгортання без пошти: показувати посилання підтвердження e-mail одразу на екрані
+    show_verify_link: bool = False
+    # Telegram-бот для нагадувань (токен від @BotFather)
+    telegram_bot_token: str = ""
+    telegram_bot_username: str = ""
     smtp_from: str = "L'Atelier Kor <no-reply@latelier.app>"
 
     # Предметні параметри

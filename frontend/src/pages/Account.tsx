@@ -4,6 +4,7 @@ import { del, get, openPdf, patch } from "../api/client";
 import type { Me, Profile } from "../api/types";
 import { useAuth } from "../auth";
 import { Modal, toZone, useToast, zoneOf } from "../components/kit";
+import Reminders from "../components/Reminders";
 import { Field, fmtNum, useLoad } from "../components/ui";
 
 const POROSITY: Record<string, string> = { LOW: "низька", MEDIUM: "середня", HIGH: "висока", UNKNOWN: "ще не визначена" };
@@ -72,19 +73,7 @@ export default function Account() {
 
         <div className="panel stack">
           <h3>Нагадування</h3>
-          {(["PUSH", "EMAIL"] as const).map((ch) => (
-            <label key={ch} className="check">
-              <input
-                type="checkbox"
-                checked={me.notify_channels.includes(ch)}
-                onChange={(e) => save({ notify_channels: e.target.checked ? [...me.notify_channels, ch] : me.notify_channels.filter((c) => c !== ch) })}
-              />
-              <span>
-                {ch === "PUSH" ? "У застосунку" : "На пошту"}
-                <span className="muted tiny" style={{ display: "block" }}>{ch === "PUSH" ? "процедури, чекіни, нові поради" : "підсумок тижня і важливі зміни прогнозу"}</span>
-              </span>
-            </label>
-          ))}
+          <Reminders />
           <hr className="divider" />
           <h3>Приватність</h3>
           <label className="check">
@@ -107,6 +96,7 @@ export default function Account() {
             <button className="btn btn--sm" onClick={() => openPdf("/reports/weekly-plan.pdf")}>План на тиждень</button>
           </div>
           <hr className="divider" />
+          <Link to="/feedback" className="btn btn--sm" style={{ alignSelf: "flex-start" }}>Оцінити зручність застосунку</Link>
           <button
             className="link small"
             style={{ alignSelf: "flex-start" }}

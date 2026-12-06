@@ -7,6 +7,7 @@ import Account from "./pages/Account";
 import Admin from "./pages/Admin";
 import { Forgot, Login, Register, Reset, Verify } from "./pages/AuthPages";
 import CheckInPage from "./pages/CheckInPage";
+import Feedback from "./pages/Feedback";
 import Landing from "./pages/Landing";
 import Onboarding from "./pages/Onboarding";
 import PlanPage from "./pages/PlanPage";
@@ -44,6 +45,7 @@ export default function App() {
         <Route path="/checkin" element={<CheckInPage />} />
         <Route path="/checkin/:id" element={<CheckInPage />} />
         <Route path="/profile" element={<Account />} />
+        <Route path="/feedback" element={<Feedback />} />
         {/* старі адреси зі сповіщень і листів */}
         <Route path="/forecast" element={<Navigate to="/progress" replace />} />
         <Route path="/advice" element={<Navigate to="/progress?tab=advice" replace />} />

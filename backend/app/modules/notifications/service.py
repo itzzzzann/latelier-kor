@@ -106,6 +106,15 @@ def deliver_pending(db: Session, limit: int = 100) -> int:
                 if acc:
                     link = f"\n\n{get_settings().frontend_url}{n.link}" if n.link else ""
                     _send_email(acc.email, n.title, n.body + link)
+            elif n.channel == "PUSH" and n.user_id:
+                user = db.get(User, n.user_id)
+                if user:
+                    from app.modules.notifications import channels
+                    for send in (lambda: channels.send_webpush(db, user, n), lambda: channels.send_telegram(user, n)):
+                        try:
+                            send()
+                        except Exception:  # noqa: BLE001 – зовнішній канал не блокує стрічку в застосунку
+                            log.warning("external channel failed for %s", n.id, exc_info=True)
             n.sent_at = datetime.now(timezone.utc)
             sent += 1
         except Exception:  # noqa: BLE001 – доставку буде повторено

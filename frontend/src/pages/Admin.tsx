@@ -21,6 +21,7 @@ export default function Admin() {
   const stats = useLoad(() => get<Record<string, number>>("/admin/stats"));
   const users = useLoad(() => get<AdminUser[]>(`/admin/users${q ? `?q=${encodeURIComponent(q)}` : ""}`), [q]);
   const procs = useLoad(() => get<Procedure[]>("/admin/procedures"));
+  const sus = useLoad(() => get<{ n: number; mean: number | null; ci95: number | null; items: string[]; per_item: number[]; comments: { score: number; comment: string; created_at: string }[] }>("/admin/sus"));
   const incidents = useLoad(() => get<{ id: string; body: string; created_at: string }[]>("/admin/incidents"));
   const s = stats.data;
   return (
@@ -34,6 +35,35 @@ export default function Admin() {
           <Stat label="Збої оцінки фото" value={s.ai_failures} />
         </div>
       )}
+      <div className="card">
+        <div className="spread">
+          <h3>Зручність (SUS)</h3>
+          {sus.data?.mean != null && (
+            <span className="num" style={{ fontSize: 26 }}>
+              {sus.data.mean}
+              <span className="muted small"> / 100{sus.data.ci95 ? ` ± ${sus.data.ci95}` : ""}, відповідей: {sus.data.n}</span>
+            </span>
+          )}
+        </div>
+        {sus.data && sus.data.n === 0 && <p className="muted small">Відповідей ще немає. Користувачі проходять анкету в профілі.</p>}
+        {sus.data && sus.data.n > 0 && (
+          <div className="list" style={{ marginTop: 8 }}>
+            {sus.data.items.map((t, i) => (
+              <div key={i} className="spread small" style={{ flexWrap: "nowrap" }}>
+                <span style={{ flex: 1 }}>{t}</span>
+                <span style={{ width: 120, height: 8, borderRadius: 4, background: "var(--mist)", flex: "none" }}>
+                  <span style={{ display: "block", height: 8, borderRadius: 4, width: `${((sus.data!.per_item[i] - 1) / 4) * 100}%`, background: i % 2 ? "var(--lilac-deep)" : "var(--berry)" }} />
+                </span>
+                <span className="num" style={{ width: 36, textAlign: "right" }}>{sus.data!.per_item[i]}</span>
+              </div>
+            ))}
+            {sus.data.comments.slice(0, 8).map((c, i) => (
+              <div key={`c${i}`} className="small"><span className="tag">{c.score}</span> {c.comment}</div>
+            ))}
+          </div>
+        )}
+        <p className="muted tiny" style={{ marginTop: 8 }}>Непарні твердження позитивні (вище – краще), парні негативні (нижче – краще).</p>
+      </div>
       <div className="card">
         <div className="spread">
           <h3>Користувачі</h3>

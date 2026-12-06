@@ -103,7 +103,8 @@ try:
                 page.keyboard.press("Escape")
                 page.mouse.click(5, 5)
             for path, name in (("/plan", "20-plan"), ("/progress", "30-progress"), ("/progress?tab=advice", "31-advice"),
-                               ("/progress?tab=history", "32-history"), ("/checkin", "40-checkin"), ("/profile", "50-profile")):
+                               ("/progress?tab=history", "32-history"), ("/checkin", "40-checkin"), ("/profile", "50-profile"),
+                               ("/feedback", "60-feedback")):
                 page.goto(BASE + path)
                 shot(page, f"{name}-{label}")
             if label == "desk":
