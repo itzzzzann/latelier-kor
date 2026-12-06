@@ -41,6 +41,19 @@ services:
     ports:
       - "8000:8000"
 
+  worker:
+    build: ./backend
+    command: ["python", "-m", "app.worker"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://latelier:latelier@db:5432/latelier
+      S3_ENDPOINT: http://minio:9000
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+
   web:
     build: ./frontend
     depends_on:
