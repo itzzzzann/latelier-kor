@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     smtp_port: int = 587
     smtp_user: str = ""
     smtp_password: str = ""
-    smtp_from: str = "L'Atelier Kor <no-reply@latelier.local>"
+    smtp_from: str = "L'Atelier Kor <no-reply@latelier.app>"
 
     # Предметні параметри
     checkin_interval_days: int = 14

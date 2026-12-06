@@ -2,7 +2,7 @@
 
   python -m app.cli seed                       – довідник процедур
   python -m app.cli create-admin EMAIL PASS    – обліковий запис адміністратора
-  python -m app.cli demo                       – демо-користувач demo@latelier.local / demo12345
+  python -m app.cli demo                       – демо-користувач demo@latelier.app / demo12345
                                                  з історією чекінів (контрольний приклад, розд. 2.6)
 """
 import sys
@@ -47,11 +47,11 @@ def demo() -> None:
 
     with SessionLocal() as db:
         seed_procedures(db)
-        if db.scalar(select(Account.id).where(Account.email == "demo@latelier.local")):
+        if db.scalar(select(Account.id).where(Account.email == "demo@latelier.app")):
             print("demo already exists")
             return
         now = datetime.now(timezone.utc)
-        acc = Account(email="demo@latelier.local", password_hash=hash_password("demo12345"),
+        acc = Account(email="demo@latelier.app", password_hash=hash_password("demo12345"),
                       status=AccountStatus.ACTIVE)
         db.add(acc)
         db.flush()
@@ -89,7 +89,7 @@ def demo() -> None:
         db.flush()
         analytics.recompute(db, user)
         db.commit()
-    print("demo: demo@latelier.local / demo12345")
+    print("demo: demo@latelier.app / demo12345")
 
 
 def main() -> None:
