@@ -57,6 +57,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cp .env.example .env
+      - name: Prod config is valid
+        run: DOMAIN=example.org docker compose -f docker-compose.yml -f docker-compose.prod.yml config -q
       - run: docker compose up -d --build --wait --wait-timeout 300
       - name: Smoke test
         run: |

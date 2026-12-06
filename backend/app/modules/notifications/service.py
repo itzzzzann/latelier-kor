@@ -93,6 +93,19 @@ def _send_email(to: str, subject: str, body: str) -> None:
         smtp.send_message(msg)
 
 
+def _external(db: Session, user: User, n: Notification) -> None:
+    """Push на пристрої й Telegram; збій зовнішнього каналу не блокує стрічку в застосунку."""
+    from app.modules.notifications import channels
+    try:
+        channels.send_webpush(db, user, n)
+    except Exception:  # noqa: BLE001
+        log.warning("web push failed for %s", n.id, exc_info=True)
+    try:
+        channels.send_telegram(user, n)
+    except Exception:  # noqa: BLE001
+        log.warning("telegram failed for %s", n.id, exc_info=True)
+
+
 def deliver_pending(db: Session, limit: int = 100) -> int:
     """Доставляє ще не надіслані сповіщення. Викликається воркером щохвилини."""
     pending = db.scalars(
@@ -106,6 +119,10 @@ def deliver_pending(db: Session, limit: int = 100) -> int:
                 if acc:
                     link = f"\n\n{get_settings().frontend_url}{n.link}" if n.link else ""
                     _send_email(acc.email, n.title, n.body + link)
+            elif n.channel == "PUSH" and n.user_id:
+                user = db.get(User, n.user_id)
+                if user:
+                    _external(db, user, n)
             n.sent_at = datetime.now(timezone.utc)
             sent += 1
         except Exception:  # noqa: BLE001 – доставку буде повторено

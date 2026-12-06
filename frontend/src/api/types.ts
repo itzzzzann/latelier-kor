@@ -11,6 +11,7 @@ export interface Me {
   has_active_goal: boolean;
   has_active_plan: boolean;
   created_at: string;
+  telegram_linked: boolean;
 }
 
 export interface Goal {

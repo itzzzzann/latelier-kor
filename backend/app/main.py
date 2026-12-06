@@ -9,6 +9,7 @@ from app.modules.admin.router import router as admin
 from app.modules.analytics.router import router as analytics
 from app.modules.care.router import router as care
 from app.modules.catalog.router import router as catalog
+from app.modules.engagement.router import router as engagement
 from app.modules.monitoring.router import router as monitoring
 from app.modules.notifications.router import router as notifications
 from app.modules.reports.router import router as reports
@@ -25,7 +26,7 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    for r in (health.router, accounts, catalog, care, monitoring, analytics, notifications, reports, admin):
+    for r in (health.router, accounts, catalog, care, monitoring, analytics, notifications, reports, admin, engagement):
         app.include_router(r, prefix=settings.api_prefix)
     return app
 

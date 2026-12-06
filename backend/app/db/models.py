@@ -1,4 +1,5 @@
-"""ORM-модель даних L’Atelier Kor – 18 таблиць (курсова, розд. 5, рис. 5.1–5.2).
+"""ORM-модель даних L’Atelier Kor – 18 таблиць курсової (розд. 5, рис. 5.1–5.2) + 2 таблиці дипломної
+(відповіді SUS і підписки на push-сповіщення).
 
 Бізнес-правила на рівні БД:
   BR-02 – одна активна ціль і один активний план на користувача (часткові унікальні індекси);
@@ -137,6 +138,8 @@ class User(Base):
     notify_channels: Mapped[list[str]] = mapped_column(JSON, default=lambda: ["PUSH", "EMAIL"])
     quiet_hours: Mapped[dict | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
+    telegram_chat_id: Mapped[str | None] = mapped_column(String(32))
+    telegram_link_code: Mapped[str | None] = mapped_column(String(32), index=True)
 
     account: Mapped[Account] = relationship(back_populates="user")
     hair_profile: Mapped[HairProfile | None] = relationship(cascade="all, delete-orphan",
@@ -405,8 +408,32 @@ class Notification(Base):
     read_at: Mapped[datetime | None] = mapped_column(TS)
 
 
+# --------------------------------------------------------------------------- дипломна: 19–20
+class SusResponse(Base):
+    """Відповідь на анкету System Usability Scale (10 тверджень, шкала 1–5)."""
+    __tablename__ = "sus_responses"
+    id: Mapped[uuid.UUID] = _uuid()
+    user_id: Mapped[uuid.UUID] = _fk("users.id")
+    answers: Mapped[list[int]] = mapped_column(JSON)
+    score: Mapped[Decimal] = mapped_column(Numeric(5, 1))
+    comment: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
+
+
+class PushSubscription(Base):
+    """Підписка браузера на Web Push (PWA)."""
+    __tablename__ = "push_subscriptions"
+    id: Mapped[uuid.UUID] = _uuid()
+    user_id: Mapped[uuid.UUID] = _fk("users.id")
+    endpoint: Mapped[str] = mapped_column(Text, unique=True)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
+
+
 ALL_TABLES = [m.__tablename__ for m in (
     Account, User, EmailToken, RefreshToken, HairProfile, CareGoal, ProcedureType, CarePlan, PlanItem,
     DailyLog, LogEntry, CheckIn, CheckInPhoto, Measurement, Forecast, ForecastPoint, Recommendation, Notification,
+    SusResponse, PushSubscription,
 )]
-assert len(ALL_TABLES) == 18
+assert len(ALL_TABLES) == 20

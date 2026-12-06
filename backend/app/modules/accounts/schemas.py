@@ -75,6 +75,7 @@ class MeOut(BaseModel):
     has_active_goal: bool
     has_active_plan: bool
     created_at: datetime
+    telegram_linked: bool = False
 
 
 class MeUpdate(BaseModel):
@@ -86,6 +87,6 @@ class MeUpdate(BaseModel):
     @field_validator("notify_channels")
     @classmethod
     def _channels(cls, v: list[str] | None) -> list[str] | None:
-        if v is not None and not set(v) <= {"PUSH", "EMAIL"}:
-            raise ValueError("Канали: PUSH, EMAIL")
+        if v is not None and not set(v) <= {"PUSH", "EMAIL", "TELEGRAM"}:
+            raise ValueError("Канали: PUSH, EMAIL, TELEGRAM")
         return v

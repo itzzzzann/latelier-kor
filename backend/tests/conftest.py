@@ -80,3 +80,12 @@ def jpeg(sharp: bool = True, size: int = 900, level: int = 128) -> bytes:
         img = np.full((size, size, 3), level, np.uint8)
     ok, buf = cv2.imencode(".jpg", img)
     return buf.tobytes()
+
+
+@pytest.fixture
+def admin_auth(client):
+    from app.cli import create_admin
+    create_admin("admin@example.com", "admin12345")
+    r = client.post("/api/v1/auth/login", json={"email": "admin@example.com", "password": "admin12345"})
+    assert r.status_code == 200, r.text
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}

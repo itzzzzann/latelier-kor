@@ -90,7 +90,7 @@ def register(data: RegisterIn, db: DB) -> RegisterOut:
                        "Посилання дійсне 24 години.", account=acc, link=f"/verify?token={raw}")
     db.commit()
     return RegisterOut(id=acc.id, email=acc.email, status=acc.status.value,
-                       dev_token=raw if get_settings().is_dev else None)
+                       dev_token=raw if (get_settings().is_dev or get_settings().show_verify_link) else None)
 
 
 @router.post("/auth/resend-verification", status_code=204)
@@ -170,6 +170,7 @@ def _me(db: DB, acc: Account, user: User) -> MeOut:
     return MeOut(
         account_id=acc.id, user_id=user.id, email=acc.email, role=acc.role.value,
         display_name=user.display_name, timezone=user.timezone, notify_channels=user.notify_channels or [],
+        telegram_linked=bool(user.telegram_chat_id),
         ai_consent=user.ai_consent_at is not None,
         has_profile=db.scalar(select(HairProfile.id).where(HairProfile.user_id == user.id)) is not None,
         has_active_goal=db.scalar(select(CareGoal.id).where(CareGoal.user_id == user.id,
