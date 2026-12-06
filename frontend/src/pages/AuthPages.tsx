@@ -2,21 +2,18 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { post } from "../api/client";
 import { useAuth } from "../auth";
-import { Icon, Strand } from "../components/kit";
 import { ErrorText, Field } from "../components/ui";
 
 function AuthLayout({ title, accent, children }: { title: string; accent: string; children: ReactNode }) {
   return (
     <div className="auth">
       <div className="auth__art">
-        <Link to="/" className="brand"><Icon name="strand" size={26} /> L’Atelier Kor</Link>
-        <div style={{ maxWidth: 360 }}>
-          <Strand current={38} target={52} height={300} />
-        </div>
-        <p style={{ maxWidth: 340, color: "rgba(246,244,250,.75)" }}>План догляду, щоденник і прогноз: коли волосся досягне потрібної довжини.</p>
+        <img src="/img/hair-back.jpg" alt="" />
+        <Link to="/" className="brand">L’Atelier Kor</Link>
+        <p>План догляду, щоденник і прогноз: коли волосся досягне потрібної довжини.</p>
       </div>
       <div className="auth__form">
-        <h2 style={{ marginBottom: 28 }}>{title} {accent}</h2>
+        <h2>{title}{accent ? ` ${accent}` : ""}</h2>
         {children}
       </div>
     </div>
@@ -84,7 +81,7 @@ export function Register() {
         </label>
         <ErrorText>{err}</ErrorText>
         <div className="row">
-          <button className="btn btn--dark" disabled={busy || !f.consent_personal}>Створити акаунт</button>
+          <button className="btn btn--primary" disabled={busy || !f.consent_personal}>Створити акаунт</button>
           <Link to="/login" className="muted small">Уже маю акаунт</Link>
         </div>
       </form>
@@ -120,7 +117,7 @@ export function Login() {
         </Field>
         <ErrorText>{err}</ErrorText>
         <div className="row">
-          <button className="btn btn--dark">Увійти</button>
+          <button className="btn btn--primary">Увійти</button>
           <Link to="/forgot" className="muted small">Забула пароль?</Link>
           <Link to="/register" className="muted small">Реєстрація</Link>
         </div>
@@ -168,7 +165,7 @@ export function Forgot() {
           <Field label="E-mail">
             <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
-          <button className="btn btn--dark">Надіслати посилання</button>
+          <button className="btn btn--primary">Надіслати посилання</button>
         </form>
       )}
     </AuthLayout>
@@ -203,7 +200,7 @@ export function Reset() {
             <input className="input" type="password" required value={pw} onChange={(e) => setPw(e.target.value)} />
           </Field>
           <ErrorText>{err}</ErrorText>
-          <button className="btn btn--dark">Зберегти</button>
+          <button className="btn btn--primary">Зберегти</button>
         </form>
       )}
     </AuthLayout>

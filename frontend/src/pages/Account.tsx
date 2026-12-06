@@ -49,15 +49,15 @@ export default function Account() {
         <button className="btn btn--ghost btn--sm" onClick={async () => { await signOut(); nav("/"); }}>Вийти</button>
       </div>
 
-      <div className="grid grid-2" style={{ alignItems: "start" }}>
-        <div className="panel stack">
+      <div className="grid grid-2" style={{ alignItems: "start", columnGap: 72 }}>
+        <div className="stack section" style={{ borderTop: "1px solid var(--line)" }}>
           <h3>Про тебе</h3>
           <Field label="Як до тебе звертатися">
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name !== (me.display_name ?? "") && save({ display_name: name }, "Ім’я збережено")} />
           </Field>
           <p className="muted small">{me.email}</p>
           {p && (
-            <div className="card card--soft">
+            <div>
               <div className="spread">
                 <b>Волосся і ціль</b>
                 <Link to="/onboarding" className="small">Змінити</Link>
@@ -71,7 +71,7 @@ export default function Account() {
           )}
         </div>
 
-        <div className="panel stack">
+        <div className="stack section" style={{ borderTop: "1px solid var(--line)" }}>
           <h3>Нагадування</h3>
           <Reminders />
           <hr className="divider" />
@@ -88,7 +88,7 @@ export default function Account() {
           </div>
         </div>
 
-        <div className="panel stack">
+        <div className="stack section" style={{ borderTop: "1px solid var(--line)" }}>
           <h3>Документи</h3>
           <p className="muted small">PDF для друку або щоб показати трихологу.</p>
           <div className="row">
@@ -109,7 +109,7 @@ export default function Account() {
           </button>
         </div>
 
-        <div className="panel stack">
+        <div className="stack section" style={{ borderTop: "1px solid var(--line)" }}>
           <h3>Видалення акаунта</h3>
           <p className="muted small">Видалимо профіль, план, щоденник, фото, прогнози й поради. Відновити не вийде.</p>
           <button className="btn btn--danger btn--sm" style={{ alignSelf: "flex-start" }} onClick={() => setConfirmDelete(true)}>Видалити акаунт</button>

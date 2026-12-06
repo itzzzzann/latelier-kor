@@ -51,8 +51,8 @@ export default function Admin() {
             {sus.data.items.map((t, i) => (
               <div key={i} className="spread small" style={{ flexWrap: "nowrap" }}>
                 <span style={{ flex: 1 }}>{t}</span>
-                <span style={{ width: 120, height: 8, borderRadius: 4, background: "var(--mist)", flex: "none" }}>
-                  <span style={{ display: "block", height: 8, borderRadius: 4, width: `${((sus.data!.per_item[i] - 1) / 4) * 100}%`, background: i % 2 ? "var(--lilac-deep)" : "var(--berry)" }} />
+                <span style={{ width: 120, height: 8, borderRadius: 4, background: "var(--line)", flex: "none" }}>
+                  <span style={{ display: "block", height: 8, borderRadius: 4, width: `${((sus.data!.per_item[i] - 1) / 4) * 100}%`, background: i % 2 ? "var(--camel)" : "var(--suede)" }} />
                 </span>
                 <span className="num" style={{ width: 36, textAlign: "right" }}>{sus.data!.per_item[i]}</span>
               </div>

@@ -4,7 +4,7 @@ import { get, post } from "../api/client";
 import type { CheckIn } from "../api/types";
 import { useAuth } from "../auth";
 import AuthImage from "../components/AuthImage";
-import { Confetti, Empty, Icon, toZone, useToast, zoneOf } from "../components/kit";
+import { Empty, HairPhoto, Icon, toZone, useToast, zoneOf } from "../components/kit";
 import MeasureTool, { type Calibration } from "../components/MeasureTool";
 import { Field, Loading, fmtNum, useLoad } from "../components/ui";
 
@@ -30,7 +30,6 @@ export default function CheckInPage() {
   const [length, setLength] = useState("");
   const [calib, setCalib] = useState<{ c: Calibration | null; cm: number | null }>({ c: null, cm: null });
   const [result, setResult] = useState<{ cur: CheckIn; prev: number | null } | null>(null);
-  const [party, setParty] = useState(0);
 
   const done = list.data?.filter((c) => c.status === "DONE") ?? [];
   const draft = list.data?.find((c) => (id ? c.id === id : c.status !== "DONE")) ?? null;
@@ -69,7 +68,6 @@ export default function CheckInPage() {
     if (r) {
       setResult({ cur: r, prev: prevLen });
       setStep(3);
-      setParty((p) => p + 1);
       setCi(null);
       void list.reload();
     }
@@ -83,20 +81,21 @@ export default function CheckInPage() {
     const z = zoneOf(cur);
     const crossed = z && result.prev != null && zoneOf(result.prev) !== z;
     return (
-      <div className="panel celebrate" style={{ maxWidth: 560, margin: "24px auto" }}>
-        <Confetti run={party} />
-        <div className="cat" style={{ margin: "0 auto 16px", width: 64, height: 64, fontSize: 32 }}>{crossed ? "🎉" : "🌱"}</div>
-        <h2>{crossed ? `Тепер ${toZone(z!)}!` : "Чекін збережено"}</h2>
-        <div className="big-left" style={{ margin: "18px 0 6px" }}>{fmtNum(cur)}<span style={{ fontSize: "0.4em" }}> см</span></div>
-        {diff != null && (
-          <p className="muted">
-            {diff > 0 ? `Плюс ${fmtNum(diff)} см від минулого виміру.` : diff === 0 ? "Як і минулого разу. Ріст помітний на дистанції в кілька тижнів." : `На ${fmtNum(-diff)} см менше, ніж минулого разу. Якщо була стрижка – запиши її, прогноз це врахує.`}
-          </p>
-        )}
-        {diff == null && <p className="muted">Перший вимір є. Ще один через два тижні – і з’явиться прогноз.</p>}
-        <div className="row" style={{ justifyContent: "center", marginTop: 24 }}>
-          <Link to="/progress" className="btn btn--primary">Подивитися прогрес</Link>
-          <Link to="/today" className="btn btn--ghost">На головну</Link>
+      <div className="split" style={{ marginTop: 24 }}>
+        <HairPhoto current={cur} target={null} caption={crossed ? `Тепер ${toZone(z!)}` : "Чекін збережено"} />
+        <div>
+          <p className="muted">{crossed ? `Тепер ${toZone(z!)}.` : "Чекін збережено."}</p>
+          <div className="big-left" style={{ margin: "14px 0 18px" }}>{fmtNum(cur)} см</div>
+          {diff != null && (
+            <p className="lead">
+              {diff > 0 ? `Плюс ${fmtNum(diff)} см від минулого виміру.` : diff === 0 ? "Як і минулого разу. Ріст помітний на дистанції в кілька тижнів." : `На ${fmtNum(-diff)} см менше, ніж минулого разу. Якщо була стрижка, запиши її – прогноз це врахує.`}
+            </p>
+          )}
+          {diff == null && <p className="lead">Перший вимір є. Ще один через два тижні – і з’явиться прогноз.</p>}
+          <div className="row" style={{ marginTop: 28 }}>
+            <Link to="/progress" className="btn btn--primary">Подивитися прогрес</Link>
+            <Link to="/today" className="btn btn--ghost">На головну</Link>
+          </div>
         </div>
       </div>
     );
@@ -105,9 +104,9 @@ export default function CheckInPage() {
   if (!open) {
     const last = done[0]?.completed_at ? Math.floor((Date.now() - +new Date(done[0].completed_at)) / 864e5) : null;
     return (
-      <div className="panel" style={{ maxWidth: 620, margin: "24px auto" }}>
+      <div className="split" style={{ marginTop: 24 }}>
+        <HairPhoto current={null} target={null} src="/img/hair-short.jpg" />
         <Empty
-          icon="📸"
           title="Новий чекін"
           text={`Три фото і вимір довжини, кілька хвилин. Найкраще – раз на два тижні${last != null ? `; останній був ${last === 0 ? "сьогодні" : `${last} дн. тому`}` : ""}.`}
         >
@@ -128,7 +127,9 @@ export default function CheckInPage() {
         <h2>{["Фото", "Оцінка фото", "Довжина"][step]}</h2>
         <button className="btn btn--ghost btn--sm" onClick={() => nav("/progress")}>Продовжити пізніше</button>
       </div>
-      <div className="wizard-steps" aria-label={`Крок ${step + 1} з 3`}>{[0, 1, 2].map((i) => <i key={i} className={i <= step ? "on" : ""} />)}</div>
+      <div className="wizard-steps" aria-label={`Крок ${step + 1} з 3`}>
+        {["Фото", "Оцінка", "Довжина"].map((l, i) => <span key={l} className={i < step ? "done" : i === step ? "on" : ""}>{l}</span>)}
+      </div>
 
       {step === 0 && (
         <div className="stack">
@@ -170,8 +171,8 @@ export default function CheckInPage() {
                     <div key={k}>
                       <div className="muted small">{l}</div>
                       <div className="num" style={{ fontSize: 26 }}>{v}<span className="muted" style={{ fontSize: 14 }}> / 5</span></div>
-                      <div style={{ height: 6, borderRadius: 3, background: "var(--mist)", marginTop: 6 }}>
-                        <div style={{ width: `${v * 20}%`, height: 6, borderRadius: 3, background: "var(--berry)", transition: "width .6s" }} />
+                      <div style={{ height: 6, borderRadius: 3, background: "var(--line)", marginTop: 6 }}>
+                        <div style={{ width: `${v * 20}%`, height: 6, borderRadius: 3, background: "var(--suede)", transition: "width .6s" }} />
                       </div>
                     </div>
                   );

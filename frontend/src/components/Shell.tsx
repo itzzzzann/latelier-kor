@@ -5,18 +5,18 @@ import type { Notice } from "../api/types";
 import { useAuth } from "../auth";
 import { Icon, Tour, type TourStep } from "./kit";
 
-const NAV: [string, string, string][] = [
-  ["/today", "Сьогодні", "today"],
-  ["/plan", "План", "plan"],
-  ["/progress", "Прогрес", "progress"],
-  ["/profile", "Профіль", "profile"],
+const NAV: [string, string][] = [
+  ["/today", "Сьогодні"],
+  ["/plan", "План"],
+  ["/progress", "Прогрес"],
+  ["/profile", "Профіль"],
 ];
 
 const TOUR: TourStep[] = [
-  { target: "[data-tour=strand]", title: "Твоя довжина", text: "Пасмо показує, скільки вже відросло і скільки лишилося до цілі. Після кожного виміру воно оновлюється." },
-  { target: "[data-tour=steps]", title: "Кроки на сьогодні", text: "Торкнися кружечка, коли зробиш процедуру. Один дотик, без зайвих полів." },
-  { target: "[data-tour=nav-progress]", title: "Прогрес", text: "Раз на два тижні – фото й вимір. Тут же прогноз дати і поради." },
-  { target: "[data-tour=bell]", title: "Нагадування", text: "Сюди приходять нагадування про процедури й чекіни." },
+  { target: "[data-tour=hair]", title: "Твоє волосся як шкала", text: "Кінчики на фото – твоя ціль. Гребінець показує, де ти зараз, а притінене – те, що ще відросте." },
+  { target: "[data-tour=steps]", title: "Кроки на сьогодні", text: "Торкнися пігулки, коли зробиш процедуру. Один дотик – і готово." },
+  { target: "[data-tour=nav]", title: "Чотири розділи", text: "Сьогодні, план, прогрес із чекінами й прогнозом, профіль. Більше нічого шукати не треба." },
+  { target: "[data-tour=bell]", title: "Нагадування", text: "Тут з’являються нагадування про процедури й чекіни." },
 ];
 
 /** Старі посилання зі сповіщень ведуть на нові розділи. */
@@ -46,17 +46,15 @@ function Bell() {
   return (
     <div ref={box} style={{ position: "relative" }}>
       <button className="icon-btn" data-tour="bell" aria-label={`Сповіщення${unread ? `, нових: ${unread}` : ""}`} onClick={() => setOpen((o) => !o)}>
-        <Icon name="bell" />
-        {unread > 0 && <span className="badge badge--pulse">{unread}</span>}
+        <Icon name="bell" size={19} />
+        {unread > 0 && <span className="badge">{unread}</span>}
       </button>
       {open && (
         <div className="popover">
           <div className="spread" style={{ padding: "8px 12px" }}>
-            <b>Сповіщення</b>
+            <span>Сповіщення</span>
             {unread > 0 && (
-              <button className="link small" onClick={async () => { await post("/notifications/read-all"); await load(); }}>
-                Прочитати всі
-              </button>
+              <button className="link small" onClick={async () => { await post("/notifications/read-all"); await load(); }}>Прочитати всі</button>
             )}
           </div>
           {list.length === 0 && <p className="muted small" style={{ padding: 12 }}>Поки тихо. Нагадування про процедури й чекіни з’являться тут.</p>}
@@ -71,9 +69,9 @@ function Bell() {
                 void load();
               }}
             >
-              {n.read ? <span style={{ width: 8, flex: "none" }} /> : <span className="unread-dot" />}
+              {n.read ? <span style={{ width: 7, flex: "none" }} /> : <span className="unread-dot" />}
               <div>
-                <div style={{ fontWeight: n.read ? 500 : 700 }}>{n.title}</div>
+                <div style={{ fontWeight: n.read ? 400 : 500 }}>{n.title}</div>
                 <div className="muted small">{n.body}</div>
                 <div className="muted tiny">{new Date(n.created_at).toLocaleString("uk-UA", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</div>
               </div>
@@ -88,27 +86,21 @@ function Bell() {
 export default function Shell() {
   const { me } = useAuth();
   const loc = useLocation();
+  const admin = me?.role === "ADMIN";
+  const items: [string, string][] = admin ? [["/admin", "Адміністрування"], ["/profile", "Профіль"]] : NAV;
   return (
     <div className="shell">
-      <aside className="side">
-        <NavLink to="/today" className="brand"><Icon name="strand" size={26} /> L’Atelier Kor</NavLink>
-        <nav aria-label="Розділи">
-          {NAV.filter(([to]) => me?.role !== "ADMIN" || to === "/profile").map(([to, label, icon]) => (
-            <NavLink key={to} to={to} data-tour={`nav-${icon}`}>
-              <Icon name={icon} /> {label}
-            </NavLink>
-          ))}
-          {me?.role === "ADMIN" && (
-            <NavLink to="/admin"><Icon name="admin" /> Адмін</NavLink>
-          )}
+      <header className="topbar">
+        <NavLink to={admin ? "/admin" : "/today"} className="brand">L’Atelier Kor</NavLink>
+        <nav className="nav" aria-label="Розділи" data-tour="nav">
+          {items.map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}
         </nav>
-        <div className="side__foot muted small">{me?.display_name || me?.email}</div>
-      </aside>
+        <div className="topbar__right"><Bell /></div>
+      </header>
       <main className="main">
-        <div className="topbar"><Bell /></div>
         <Outlet />
       </main>
-      {me?.role !== "ADMIN" && loc.pathname === "/today" && <Tour steps={TOUR} storageKey={`lk_tour_${me?.user_id}`} />}
+      {!admin && loc.pathname === "/today" && <Tour steps={TOUR} storageKey={`lk_tour2_${me?.user_id}`} />}
     </div>
   );
 }

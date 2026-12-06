@@ -1,11 +1,10 @@
-import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { get, openPdf } from "../api/client";
 import type { CheckIn, Forecast, Profile, Recommendation } from "../api/types";
 import AdviceCard from "../components/AdviceCard";
 import AuthImage from "../components/AuthImage";
 import ForecastChart from "../components/ForecastChart";
-import { BeforeAfter, Empty, Icon, Modal, Strand } from "../components/kit";
+import { BeforeAfter, Empty, HairPhoto } from "../components/kit";
 import { Loading, Score, fmtNum, useLoad } from "../components/ui";
 
 const longDate = (s?: string | null) => (s ? new Date(s).toLocaleDateString("uk-UA", { day: "numeric", month: "long", year: "numeric" }) : "—");
@@ -42,8 +41,6 @@ export default function Progress() {
   const profile = useLoad(() => get<Profile | null>("/profile"));
   const recs = useLoad(() => get<Recommendation[]>("/recommendations?include_closed=true"));
   const checkins = useLoad(() => get<CheckIn[]>("/checkins"));
-  const [why, setWhy] = useState(false);
-  const [chart, setChart] = useState(false);
 
   const d = f.data;
   const done = (checkins.data ?? []).filter((c) => c.status === "DONE");
@@ -57,7 +54,7 @@ export default function Progress() {
     <div className="stack">
       <div className="page-head spread">
         <h2>Прогрес</h2>
-        <Link to="/checkin" className="btn btn--primary"><Icon name="camera" size={18} /> Новий чекін</Link>
+        <Link to="/checkin" className="btn btn--primary">Новий чекін</Link>
       </div>
       {daysSince != null && daysSince >= 14 && (
         <div className="notice">Минуло {daysSince} днів від останнього виміру – саме час для нового чекіну.</div>
@@ -74,43 +71,46 @@ export default function Progress() {
           {f.loading && !d && <Loading />}
           {d?.status === "DEFERRED" && (
             <div className="panel">
-              <Empty icon="📏" title="Прогноз ще формується" text={`${d.message ?? ""} ${d.missing ? `Потрібно ще ${d.missing.check_ins > 0 ? `${d.missing.check_ins} чекін(и)` : ""}${d.missing.check_ins > 0 && d.missing.days > 0 ? " і " : ""}${d.missing.days > 0 ? `${d.missing.days} дн. спостережень` : ""}.` : ""}`}>
+              <Empty title="Прогноз ще формується" text={`${d.message ?? ""} ${d.missing ? `Потрібно ще ${d.missing.check_ins > 0 ? `${d.missing.check_ins} чекін(и)` : ""}${d.missing.check_ins > 0 && d.missing.days > 0 ? " і " : ""}${d.missing.days > 0 ? `${d.missing.days} дн. спостережень` : ""}.` : ""}`}>
                 <Link to="/checkin" className="btn btn--primary">Зробити чекін</Link>
               </Empty>
             </div>
           )}
           {d?.status === "READY" && (
-            <>
-              <section className="hero-today">
-                <div className="panel" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 20 }}>
-                  <div>
-                    <p className="muted">{fmtNum(d.target_length_cm, 0)} см, найімовірніше,</p>
-                    <div className="forecast-line" style={{ marginTop: 6 }}><b>{longDate(d.goal_date)}</b></div>
-                    <p className="muted" style={{ marginTop: 12 }}>
-                      Майже напевно – між {shortDate(d.goal_date_lo)} і {longDate(d.goal_date_hi)}
-                    </p>
-                  </div>
-                  {d.deviation_flag && (
-                    <div className="notice small">
-                      Останній вимір {d.deviation_cm! > 0 ? "більший" : "менший"} за очікуваний на {fmtNum(Math.abs(d.deviation_cm ?? 0))} см.{" "}
-                      {fresh.length > 0 && <button className="link" onClick={() => setSp({ tab: "advice" })}>Що можна змінити</button>}
-                    </div>
-                  )}
-                  {d.is_stale && <p className="muted tiny">Показано останній збережений прогноз.</p>}
-                  <div className="row">
-                    <button className="btn btn--sm" onClick={() => setWhy(true)}>Чому саме ця дата?</button>
-                    <button className="btn btn--sm btn--ghost" onClick={() => setChart(true)}>Графік</button>
-                    <button className="btn btn--sm btn--ghost" onClick={() => openPdf("/reports/progress.pdf")}>Звіт у PDF</button>
-                  </div>
-                </div>
-                <div className="panel"><Strand current={current} target={target} height={320} /></div>
-              </section>
-              <div className="grid grid-3">
-                <div className="card"><div className="eyebrow">Остання довжина</div><div className="stat__value">{fmtNum(d.last_length_cm)} см</div><div className="muted tiny">{shortDate(d.last_date)}</div></div>
-                <div className="card"><div className="eyebrow">Ріст за місяць</div><div className="stat__value">{fmtNum(d.velocity_cm_month)} см</div><div className="muted tiny">у середньому в людей близько 1,25 см</div></div>
-                <div className="card"><div className="eyebrow">Чекінів зроблено</div><div className="stat__value">{done.length}</div><div className="muted tiny">кожен уточнює прогноз</div></div>
+            <div className="split">
+              <div className="split__sticky">
+                <HairPhoto current={current} target={target} caption={`${fmtNum(current)} см зараз`} />
               </div>
-            </>
+              <div>
+                <p className="muted">{fmtNum(d.target_length_cm, 0)} см, найімовірніше,</p>
+                <div className="big" style={{ margin: "8px 0 14px" }}>{longDate(d.goal_date)}</div>
+                <p className="lead">Майже напевно – між {shortDate(d.goal_date_lo)} і {longDate(d.goal_date_hi)}</p>
+                {d.deviation_flag && (
+                  <p className="notice" style={{ marginTop: 20 }}>
+                    Останній вимір {d.deviation_cm! > 0 ? "більший" : "менший"} за очікуваний на {fmtNum(Math.abs(d.deviation_cm ?? 0))} см.{" "}
+                    {fresh.length > 0 && <button className="link" onClick={() => setSp({ tab: "advice" })}>Що можна змінити</button>}
+                  </p>
+                )}
+                {d.is_stale && <p className="muted tiny" style={{ marginTop: 10 }}>Показано останній збережений прогноз.</p>}
+                <div className="kpis" style={{ marginTop: 32 }}>
+                  <div><span className="muted tiny">Остання довжина</span><b className="num">{fmtNum(d.last_length_cm)} см</b><span className="muted tiny">{shortDate(d.last_date)}</span></div>
+                  <div><span className="muted tiny">Ріст за місяць</span><b className="num">{fmtNum(d.velocity_cm_month)} см</b><span className="muted tiny">у середньому ~1,25</span></div>
+                  <div><span className="muted tiny">Чекінів</span><b className="num">{done.length}</b><span className="muted tiny">кожен уточнює прогноз</span></div>
+                </div>
+                <div style={{ marginTop: 28 }}>
+                  <ForecastChart f={d} height={240} />
+                  <p className="muted tiny" style={{ marginTop: 6 }}>Точки – твої виміри, пунктир – прогноз, заливка – де довжина буде майже напевно.</p>
+                </div>
+                <details className="more" style={{ marginTop: 20 }}>
+                  <summary>Чому саме ця дата?</summary>
+                  <div><Why f={d} /></div>
+                </details>
+                <details className="more">
+                  <summary>Звіт для друку</summary>
+                  <div><button className="btn btn--sm" onClick={() => openPdf("/reports/progress.pdf")}>Завантажити PDF</button></div>
+                </details>
+              </div>
+            </div>
           )}
         </>
       )}
@@ -119,9 +119,9 @@ export default function Progress() {
         <div className="stack">
           {recs.loading && !recs.data && <Loading />}
           {recs.data && recs.data.length === 0 && (
-            <div className="panel"><Empty icon="🌿" title="Порад поки немає" text="Вони з’являються після чекіну, якщо щось можна покращити. Це добрий знак." /></div>
+            <div className="panel"><Empty title="Порад поки немає" text="Вони з’являються після чекіну, якщо щось можна покращити. Це добрий знак." /></div>
           )}
-          <div className="grid grid-2" style={{ alignItems: "start" }}>
+          <div style={{ maxWidth: 720 }}>
             {[...fresh, ...(recs.data ?? []).filter((r) => r.status !== "NEW")].map((r) => (
               <AdviceCard key={r.id} r={r} onChange={() => { void recs.reload(); }} />
             ))}
@@ -133,10 +133,10 @@ export default function Progress() {
         <div className="stack">
           {checkins.loading && !checkins.data && <Loading />}
           {done.length === 0 && checkins.data && (
-            <div className="panel"><Empty icon="📸" title="Ще немає чекінів" text="Три фото і вимір займають кілька хвилин. Через два тижні можна буде порівняти «до» і «після»."><Link to="/checkin" className="btn btn--primary">Зробити перший чекін</Link></Empty></div>
+            <div className="panel"><Empty title="Ще немає чекінів" text="Три фото і вимір займають кілька хвилин. Через два тижні можна буде порівняти «до» і «після»."><Link to="/checkin" className="btn btn--primary">Зробити перший чекін</Link></Empty></div>
           )}
           {withPhotos.length >= 2 && (
-            <div className="panel">
+            <div className="panel" style={{ marginBottom: 24 }}>
               <h3 style={{ marginBottom: 12 }}>До і після</h3>
               <div style={{ maxWidth: 420 }}>
                 <BeforeAfter
@@ -149,7 +149,7 @@ export default function Progress() {
             </div>
           )}
           {done.length > 0 && (
-            <div className="panel list">
+            <div className="list" style={{ maxWidth: 720 }}>
               {done.map((c, k) => {
                 const prev = done[k + 1]?.measurement?.length_cm;
                 const diff = prev != null && c.measurement ? c.measurement.length_cm - prev : null;
@@ -172,11 +172,6 @@ export default function Progress() {
         </div>
       )}
 
-      <Modal open={why} onClose={() => setWhy(false)} title="Чому саме ця дата?">{d && <Why f={d} />}</Modal>
-      <Modal open={chart} onClose={() => setChart(false)} title="Виміри і прогноз" wide>
-        {d && <ForecastChart f={d} />}
-        <p className="muted tiny" style={{ marginTop: 8 }}>Точки – твої виміри. Пунктир – прогноз, заливка – діапазон, у якому довжина буде майже напевно.</p>
-      </Modal>
     </div>
   );
 }
