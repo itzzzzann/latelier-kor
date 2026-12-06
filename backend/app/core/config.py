@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     s3_presign_seconds: int = 300
 
     # Мультимодальна модель (адаптер IAIClient, тайм-аут 20 с)
+    ai_provider: str = "openai"         # "anthropic" | "openai"
     ai_api_url: str = ""
     ai_api_key: str = ""
     ai_timeout_seconds: int = 20

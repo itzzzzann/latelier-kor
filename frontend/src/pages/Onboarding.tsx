@@ -3,27 +3,36 @@ import { useNavigate } from "react-router-dom";
 import { ApiError, post, put } from "../api/client";
 import type { Plan } from "../api/types";
 import { useAuth } from "../auth";
-import { Choice, ErrorText, Field } from "../components/ui";
+import { Icon, Modal, Strand, catIcon, toZone, zoneOf } from "../components/kit";
+import { Choice, ErrorText, Field, fmtNum } from "../components/ui";
 
-const TYPES = ["1A", "1B", "1C", "2A", "2B", "2C", "3A", "3B", "3C", "4A", "4B", "4C"] as const;
+const GROUPS: [string, string, string][] = [
+  ["1", "Пряме", "Лежить рівно, без вигинів"],
+  ["2", "Хвилясте", "Вигини у формі літери S"],
+  ["3", "Кучеряве", "Чіткі локони-спіралі"],
+  ["4", "Дуже кучеряве", "Дрібні тугі завитки"],
+];
 const CHEM: [string, string][] = [
   ["COLOR", "Фарбування"],
   ["BLEACH", "Освітлення"],
   ["PERM", "Хімічна завивка"],
-  ["KERATIN", "Кератин / ботокс"],
+  ["KERATIN", "Кератин чи ботокс"],
 ];
 
-/** Онбординг у 4 кроки (Ф2 «Профіль волосся і ціль», процес 1; далі процес 2 – план, Ф3). */
+/** Знайомство в 4 кроки: волосся, звички, довжина й ціль, стартовий план. */
 export default function Onboarding() {
-  const { reload } = useAuth();
+  const { reload, me } = useAuth();
   const nav = useNavigate();
   const [step, setStep] = useState(0);
   const [err, setErr] = useState<string | null>(null);
   const [suggest, setSuggest] = useState<string | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
+  const [porHelp, setPorHelp] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [p, setP] = useState({
-    hair_type: "2B",
-    porosity: "MEDIUM",
+    group: "2",
+    sub: "B",
+    porosity: "UNKNOWN",
     thickness: "MEDIUM",
     scalp: "NORMAL",
     chemical_history: [] as string[],
@@ -32,15 +41,23 @@ export default function Onboarding() {
     target_length_cm: "",
     target_date: "",
   });
+  const base = Number(p.base_length_cm.replace(",", ".")) || null;
+  const target = Number(p.target_length_cm.replace(",", ".")) || null;
 
   async function saveProfile() {
     setErr(null);
     setSuggest(null);
+    setBusy(true);
     try {
       await put("/profile", {
-        ...p,
-        base_length_cm: Number(p.base_length_cm),
-        target_length_cm: Number(p.target_length_cm),
+        hair_type: `${p.group}${p.sub}`,
+        porosity: p.porosity,
+        thickness: p.thickness,
+        scalp: p.scalp,
+        chemical_history: p.chemical_history,
+        heat_styling_per_week: p.heat_styling_per_week,
+        base_length_cm: base,
+        target_length_cm: target,
         target_date: p.target_date || null,
       });
       setPlan(await post<Plan>("/plan/generate"));
@@ -49,6 +66,8 @@ export default function Onboarding() {
       const d = e instanceof ApiError ? (e.detail as { suggested_date?: string }) : null;
       if (d && typeof d === "object" && d.suggested_date) setSuggest(d.suggested_date);
       setErr((e as Error).message);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -60,112 +79,147 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="landing" style={{ maxWidth: 760 }}>
-      <div className="eyebrow">Крок {step + 1} з 4</div>
+    <div className="landing" style={{ maxWidth: 820 }}>
+      <header>
+        <span className="brand" style={{ padding: 0 }}><Icon name="strand" size={26} /> L’Atelier Kor</span>
+        <span className="muted small">Крок {step + 1} з 4</span>
+      </header>
       <div className="steps">{[0, 1, 2, 3].map((i) => <span key={i} className={i <= step ? "on" : ""} />)}</div>
 
       {step === 0 && (
-        <div className="stack">
-          <h2>Який у вас <span className="accent">тип волосся?</span></h2>
-          <Field label="Тип за класифікацією Андре Вокера">
-            <Choice value={p.hair_type} options={TYPES.map((t) => [t, t] as [string, string])} onChange={(v) => setP({ ...p, hair_type: v })} />
+        <div className="panel stack">
+          <h2>{me?.display_name ? `${me.display_name.split(" ")[0]}, яке в тебе волосся?` : "Яке в тебе волосся?"}</h2>
+          <p className="muted">Від цього залежать процедури в плані. Якщо сумніваєшся – обери найближче, змінити можна будь-коли.</p>
+          <div className="grid grid-4">
+            {GROUPS.map(([g, n, d]) => (
+              <button
+                key={g}
+                type="button"
+                className={`card ${p.group === g ? "card--hl" : ""}`}
+                style={{ textAlign: "left", cursor: "pointer", border: "none", font: "inherit", background: p.group === g ? "var(--mist)" : "var(--pearl)" }}
+                onClick={() => setP({ ...p, group: g })}
+              >
+                <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="var(--berry)" strokeWidth="2.5" strokeLinecap="round" aria-hidden>
+                  <path d={g === "1" ? "M14 4v32M22 4v32M30 4v32" : g === "2" ? "M12 4c6 8-6 16 0 24s-6 8 0 8M24 4c6 8-6 16 0 24s-6 8 0 8" : g === "3" ? "M14 4c8 4-8 8 0 12s-8 8 0 12-8 8 0 8M28 4c8 4-8 8 0 12s-8 8 0 12-8 8 0 8" : "M12 4c5 2-5 4 0 6s-5 4 0 6-5 4 0 6-5 4 0 6-5 4 0 6M26 4c5 2-5 4 0 6s-5 4 0 6-5 4 0 6-5 4 0 6-5 4 0 6"} />
+                </svg>
+                <div style={{ fontWeight: 700, marginTop: 8 }}>{n}</div>
+                <div className="muted tiny">{d}</div>
+              </button>
+            ))}
+          </div>
+          <Field label="Наскільки виражено">
+            <Choice value={p.sub} options={[["A", "Ледь помітно"], ["B", "Помірно"], ["C", "Дуже виражено"]]} onChange={(v) => setP({ ...p, sub: v })} />
           </Field>
           <Field label="Пористість">
-            <Choice value={p.porosity} options={[["LOW", "Низька"], ["MEDIUM", "Середня"], ["HIGH", "Висока"]]} onChange={(v) => setP({ ...p, porosity: v })} />
+            <Choice value={p.porosity} options={[["LOW", "Низька"], ["MEDIUM", "Середня"], ["HIGH", "Висока"], ["UNKNOWN", "Не знаю"]]} onChange={(v) => setP({ ...p, porosity: v })} />
+            <button type="button" className="link tiny" style={{ alignSelf: "flex-start" }} onClick={() => setPorHelp(true)}>Як визначити за хвилину?</button>
           </Field>
-          <Field label="Товщина волосини">
-            <Choice value={p.thickness} options={[["FINE", "Тонке"], ["MEDIUM", "Середнє"], ["COARSE", "Товсте"]]} onChange={(v) => setP({ ...p, thickness: v })} />
+          <Field label="Волосинки">
+            <Choice value={p.thickness} options={[["FINE", "Тонкі"], ["MEDIUM", "Середні"], ["COARSE", "Товсті"]]} onChange={(v) => setP({ ...p, thickness: v })} />
           </Field>
-          <button className="btn btn--dark" onClick={() => setStep(1)}>Далі</button>
+          <button className="btn btn--primary" onClick={() => setStep(1)}>Далі</button>
         </div>
       )}
 
       {step === 1 && (
-        <div className="stack">
-          <h2>Стан і <span className="accent">історія</span></h2>
+        <div className="panel stack">
+          <h2>Трохи про звички</h2>
           <Field label="Шкіра голови">
-            <Choice value={p.scalp} options={[["DRY", "Суха"], ["NORMAL", "Нормальна"], ["OILY", "Жирна"]]} onChange={(v) => setP({ ...p, scalp: v })} />
+            <Choice value={p.scalp} options={[["DRY", "Суха"], ["NORMAL", "Нормальна"], ["OILY", "Швидко жирніє"]]} onChange={(v) => setP({ ...p, scalp: v })} />
           </Field>
-          <Field label="Хімічні процедури за останній рік">
+          <Field label="Що робила з волоссям за останній рік">
             <div className="choice">
               {CHEM.map(([v, l]) => (
                 <button
                   type="button"
                   key={v}
                   className={p.chemical_history.includes(v) ? "on" : ""}
-                  onClick={() =>
-                    setP({
-                      ...p,
-                      chemical_history: p.chemical_history.includes(v) ? p.chemical_history.filter((x) => x !== v) : [...p.chemical_history, v],
-                    })
-                  }
+                  onClick={() => setP({ ...p, chemical_history: p.chemical_history.includes(v) ? p.chemical_history.filter((x) => x !== v) : [...p.chemical_history, v] })}
                 >
                   {l}
                 </button>
               ))}
             </div>
+            <span className="hint">Можна нічого не обирати.</span>
           </Field>
-          <Field label="Гаряче укладання (фен, праска) – разів на тиждень">
-            <input className="input" type="number" min={0} max={14} value={p.heat_styling_per_week} onChange={(e) => setP({ ...p, heat_styling_per_week: Number(e.target.value) })} />
+          <Field label={`Фен, праска чи плойка: ${p.heat_styling_per_week === 0 ? "не користуюся" : `${p.heat_styling_per_week} раз(и) на тиждень`}`}>
+            <input type="range" min={0} max={14} value={p.heat_styling_per_week} onChange={(e) => setP({ ...p, heat_styling_per_week: Number(e.target.value) })} style={{ accentColor: "var(--berry)" }} />
           </Field>
           <div className="row">
             <button className="btn" onClick={() => setStep(0)}>Назад</button>
-            <button className="btn btn--dark" onClick={() => setStep(2)}>Далі</button>
+            <button className="btn btn--primary" onClick={() => setStep(2)}>Далі</button>
           </div>
         </div>
       )}
 
       {step === 2 && (
-        <div className="stack">
-          <h2>Довжина і <span className="accent">ціль</span></h2>
-          <div className="notice">
-            Як виміряти: розчешіть сухе волосся, нахиліть голову вперед і виміряйте сантиметровою стрічкою від лінії росту на маківці до кінчиків
-            найдовшого пасма на спині. Вимірюйте щоразу однаково.
-          </div>
-          <div className="grid grid-3">
-            <Field label="Поточна довжина, см">
-              <input className="input" type="number" step="0.1" value={p.base_length_cm} onChange={(e) => setP({ ...p, base_length_cm: e.target.value })} />
-            </Field>
-            <Field label="Бажана довжина, см">
-              <input className="input" type="number" step="0.1" value={p.target_length_cm} onChange={(e) => setP({ ...p, target_length_cm: e.target.value })} />
-            </Field>
-            <Field label="Бажана дата (необов’язково)">
+        <div className="hero-today">
+          <div className="panel stack">
+            <h2>Довжина і ціль</h2>
+            <p className="muted small">
+              Розчеши сухе волосся, нахили голову вперед і виміряй стрічкою від маківки до кінчиків найдовшого пасма.
+            </p>
+            <div className="grid grid-2">
+              <Field label="Зараз, см">
+                <input className="input" inputMode="decimal" value={p.base_length_cm} onChange={(e) => setP({ ...p, base_length_cm: e.target.value })} placeholder="напр., 32" />
+              </Field>
+              <Field label="Хочу, см">
+                <input className="input" inputMode="decimal" value={p.target_length_cm} onChange={(e) => setP({ ...p, target_length_cm: e.target.value })} placeholder="напр., 45" />
+              </Field>
+            </div>
+            {target && <p className="small">Це {toZone(zoneOf(target) ?? "плечі")}{base && target > base ? `, плюс ${fmtNum(target - base)} см` : ""}.</p>}
+            <Field label="До якої дати (необов’язково)">
               <input className="input" type="date" value={p.target_date} onChange={(e) => setP({ ...p, target_date: e.target.value })} />
             </Field>
+            <ErrorText>{err}</ErrorText>
+            {suggest && (
+              <button className="btn btn--sm" onClick={() => { setP({ ...p, target_date: suggest }); setErr(null); setSuggest(null); }}>
+                Взяти реальну дату: {new Date(suggest).toLocaleDateString("uk-UA", { day: "numeric", month: "long", year: "numeric" })}
+              </button>
+            )}
+            <div className="row">
+              <button className="btn" onClick={() => setStep(1)}>Назад</button>
+              <button className="btn btn--primary" disabled={!base || !target || busy} onClick={saveProfile}>{busy ? "Складаємо план…" : "Скласти план"}</button>
+            </div>
           </div>
-          <ErrorText>{err}</ErrorText>
-          {suggest && (
-            <button className="btn btn--sm" onClick={() => setP({ ...p, target_date: suggest })}>
-              Використати реалістичну дату {new Date(suggest).toLocaleDateString("uk-UA")}
-            </button>
-          )}
-          <div className="row">
-            <button className="btn" onClick={() => setStep(1)}>Назад</button>
-            <button className="btn btn--dark" disabled={!p.base_length_cm || !p.target_length_cm} onClick={saveProfile}>
-              Сформувати план
-            </button>
-          </div>
+          <div className="panel"><Strand current={base} target={target} height={320} /></div>
         </div>
       )}
 
       {step === 3 && plan && (
-        <div className="stack">
-          <h2>Ваш стартовий <span className="accent">план</span></h2>
-          <p className="muted">Процедури підібрано за типом і пористістю волосся. Змінити кроки можна будь-коли в розділі «План догляду».</p>
-          <div className="card">
+        <div className="panel stack">
+          <h2>Твій стартовий план</h2>
+          <p className="muted">Підібрано під твоє волосся. Будь-який крок можна змінити чи прибрати в розділі «План».</p>
+          <div className="list">
             {plan.items.map((i) => (
-              <div key={i.id} className="spread" style={{ padding: "10px 0", borderBottom: "1px solid rgba(200,182,166,.35)" }}>
-                <span>{i.procedure_name}</span>
-                <span className="muted small">
-                  {i.recurrence_label}
-                  {i.preferred_time ? ` · ${i.preferred_time.slice(0, 5)}` : ""}
-                </span>
+              <div key={i.id} className="row" style={{ flexWrap: "nowrap" }}>
+                <span className="cat">{catIcon(i.category)}</span>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontWeight: 600 }}>{i.procedure_name}</div>
+                  <div className="muted tiny">{i.recurrence_label}{i.preferred_time ? `, о ${i.preferred_time.slice(0, 5)}` : ""}</div>
+                </div>
               </div>
             ))}
           </div>
-          <button className="btn btn--dark" onClick={activate}>Активувати план</button>
+          <div className="row">
+            <button className="btn" onClick={() => setStep(2)}>Назад</button>
+            <button className="btn btn--primary" onClick={activate}>Почати з цим планом</button>
+          </div>
         </div>
       )}
+
+      <Modal open={porHelp} onClose={() => setPorHelp(false)} title="Тест склянки води">
+        <div className="stack">
+          <p>Візьми чисту суху волосинку (без засобів) і поклади її в склянку води кімнатної температури. Зачекай 2–4 хвилини.</p>
+          <div className="list">
+            <div><b>Плаває зверху</b> <span className="muted">– низька пористість: волосся погано вбирає вологу, засоби «лежать» зверху.</span></div>
+            <div><b>Повільно опускається</b> <span className="muted">– середня: найпростіше в догляді.</span></div>
+            <div><b>Швидко тоне</b> <span className="muted">– висока: вбирає і швидко втрачає вологу, часто після фарбування.</span></div>
+          </div>
+          <p className="muted small">Тест приблизний. Якщо не хочеться заморочуватися, обери «Не знаю» – план буде як для середньої пористості.</p>
+          <button className="btn btn--primary" onClick={() => setPorHelp(false)}>Зрозуміло</button>
+        </div>
+      </Modal>
     </div>
   );
 }

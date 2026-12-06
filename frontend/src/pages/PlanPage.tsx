@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { del, get, openPdf, patch, post } from "../api/client";
 import type { Plan, PlanItem, Procedure } from "../api/types";
-import { ErrorText, Field, Loading, PageHead, useLoad } from "../components/ui";
+import { Empty, Icon, Modal, catIcon, useToast } from "../components/kit";
+import { ErrorText, Field, Loading, useLoad } from "../components/ui";
 
 const DAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
 const DAYS_UA = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"];
@@ -43,12 +44,15 @@ function recurrence(d: Draft): string {
   return `EVERY:${d.every}`;
 }
 
-/** Ф3 «План догляду» (процес 2): тижнева таблиця, редагування в бічній панелі, BR-02, BR-04. */
+/** План догляду: тиждень одним поглядом, кроки й редагування у спливаючому вікні. */
 export default function PlanPage() {
   const plan = useLoad(() => get<Plan | null>("/plan"));
   const procs = useLoad(() => get<Procedure[]>("/procedures"));
+  const toast = useToast();
   const [edit, setEdit] = useState<Draft | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const todayWd = (new Date().getDay() + 6) % 7;
+  const [wd, setWd] = useState(todayWd);
 
   if (plan.loading && !plan.data) return <Loading />;
   const p = plan.data;
@@ -66,6 +70,7 @@ export default function PlanPage() {
     try {
       if (edit.id) await patch(`/plan/items/${edit.id}`, body);
       else await post(`/plan/${p.id}/items`, body);
+      toast(edit.id ? "Крок оновлено" : "Крок додано");
       setEdit(null);
       await plan.reload();
     } catch (e) {
@@ -73,80 +78,90 @@ export default function PlanPage() {
     }
   }
 
+  const dayItems = p?.items.filter((i) => occurs(i.recurrence, wd) !== false) ?? [];
+  const proc = procs.data?.find((x) => x.id === edit?.procedure_type_id);
+
   return (
-    <div>
-      <PageHead eyebrow="Процес 2" title="План" accent="догляду">
-        <div className="row">
-          {p && <button className="btn btn--sm" onClick={() => openPdf("/reports/weekly-plan.pdf")}>Друк тижня (П2)</button>}
-          {p && (
-            <button className="btn btn--sm btn--dark" onClick={() => setEdit({ procedure_type_id: procs.data?.[0]?.id ?? "", mode: "WEEKLY", days: ["MO"], every: 3, preferred_time: "20:00", product: "", reminder_enabled: true })}>
+    <div className="stack">
+      <div className="page-head spread">
+        <h2>План догляду</h2>
+        {p && (
+          <div className="row">
+            <button className="btn btn--ghost btn--sm" onClick={() => openPdf("/reports/weekly-plan.pdf")}>Роздрукувати тиждень</button>
+            <button className="btn btn--primary btn--sm" onClick={() => setEdit({ procedure_type_id: procs.data?.[0]?.id ?? "", mode: "WEEKLY", days: [DAYS[wd]], every: 3, preferred_time: "20:00", product: "", reminder_enabled: true })}>
               Додати крок
             </button>
-          )}
-        </div>
-      </PageHead>
+          </div>
+        )}
+      </div>
+
       {!p && (
-        <div className="card">
-          <p>Плану ще немає.</p>
-          <button className="btn btn--dark" onClick={async () => { await post("/plan/generate"); await plan.reload(); }}>Сформувати план</button>
-        </div>
-      )}
-      {p && (
-        <div className="card" style={{ overflowX: "auto" }}>
-          {p.status === "DRAFT" && (
-            <div className="notice spread" style={{ marginBottom: 16 }}>
-              <span>Це чернетка плану. Після активації попередній план буде архівовано (BR-02).</span>
-              <button className="btn btn--sm btn--dark" onClick={async () => { await post(`/plan/${p.id}/activate`); await plan.reload(); }}>Активувати</button>
-            </div>
-          )}
-          <table className="week">
-            <thead>
-              <tr>
-                <th>Крок</th>
-                <th>Час</th>
-                {DAYS_UA.map((d) => <th key={d}>{d}</th>)}
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {p.items.map((i) => (
-                <tr key={i.id}>
-                  <td>
-                    <div>{i.procedure_name} {i.source_rule && <span className="tag">{i.source_rule}</span>}</div>
-                    <div className="muted small">{i.recurrence_label}{i.product ? ` · ${i.product}` : ""}</div>
-                  </td>
-                  <td className="small">{i.preferred_time?.slice(0, 5) ?? "—"}</td>
-                  {DAYS.map((_, wd) => {
-                    const o = occurs(i.recurrence, wd);
-                    return <td key={wd}>{o === true ? <span className="dot" /> : o === "~" ? <span className="muted small">·</span> : ""}</td>;
-                  })}
-                  <td>
-                    <button className="link small" onClick={() => setEdit(toDraft(i))}>Змінити</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="muted small">● – крок у цей день; · – повторюється кожні N днів від дати активації.</p>
+        <div className="panel">
+          <Empty icon="🗓️" title="Плану ще немає" text="Складемо його за типом і станом волосся. Потім будь-який крок можна змінити.">
+            <button className="btn btn--primary" onClick={async () => { await post("/plan/generate"); await plan.reload(); }}>Скласти план</button>
+          </Empty>
         </div>
       )}
 
-      {edit && (
+      {p && p.status === "DRAFT" && (
+        <div className="notice spread">
+          <span>Це чернетка. Після активації вона замінить поточний план.</span>
+          <button className="btn btn--sm btn--primary" onClick={async () => { await post(`/plan/${p.id}/activate`); toast("План активовано"); await plan.reload(); }}>Активувати</button>
+        </div>
+      )}
+
+      {p && (
         <>
-          <div className="drawer-bg" onClick={() => setEdit(null)} />
-          <div className="drawer stack">
-            <h3>{edit.id ? "Редагувати крок" : "Новий крок"}</h3>
+          <div className="week-strip" role="tablist" aria-label="Дні тижня">
+            {DAYS_UA.map((d, k) => {
+              const n = p.items.filter((i) => occurs(i.recurrence, k) === true).length;
+              return (
+                <button key={d} role="tab" aria-selected={wd === k} className={wd === k ? "on" : ""} onClick={() => setWd(k)}>
+                  <span className="tiny" style={{ opacity: 0.7 }}>{k === todayWd ? "сьогодні" : " "}</span>
+                  <b>{d}</b>
+                  <span className="dots">{Array.from({ length: Math.min(n, 4) }, (_, i) => <i key={i} />)}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="panel">
+            <h3 style={{ marginBottom: 6 }}>{["Понеділок", "Вівторок", "Середа", "Четвер", "П’ятниця", "Субота", "Неділя"][wd]}</h3>
+            {dayItems.length === 0 && <p className="muted small">У цей день процедур немає.</p>}
+            <div className="list">
+              {dayItems.map((i) => (
+                <div key={i.id} className="row" style={{ cursor: "pointer", flexWrap: "nowrap" }} onClick={() => setEdit(toDraft(i))}>
+                  <span className="cat">{catIcon(i.category)}</span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 600 }}>{i.procedure_name}</div>
+                    <div className="muted tiny">
+                      {i.recurrence_label}{i.preferred_time ? `, о ${i.preferred_time.slice(0, 5)}` : ""}{i.product ? `, ${i.product}` : ""}
+                      {occurs(i.recurrence, wd) === "~" ? " (за графіком від дня активації)" : ""}
+                    </div>
+                  </div>
+                  {i.reminder_enabled && <span title="Нагадування увімкнено" style={{ color: "var(--ink-2)" }}><Icon name="bell" size={18} /></span>}
+                </div>
+              ))}
+            </div>
+          </div>
+          <p className="muted tiny">Торкнися кроку, щоб змінити час, засіб чи періодичність.</p>
+        </>
+      )}
+
+      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? "Змінити крок" : "Новий крок"}>
+        {edit && (
+          <div className="stack">
             <Field label="Процедура">
               <select className="input" value={edit.procedure_type_id} onChange={(e) => setEdit({ ...edit, procedure_type_id: e.target.value })}>
                 {procs.data?.map((pr) => <option key={pr.id} value={pr.id}>{pr.name}</option>)}
               </select>
             </Field>
-            <p className="muted small">{procs.data?.find((x) => x.id === edit.procedure_type_id)?.description}</p>
-            <Field label="Періодичність">
+            {proc?.description && <p className="muted small">{proc.description}</p>}
+            <Field label="Як часто">
               <div className="choice">
                 {(["DAILY", "WEEKLY", "EVERY"] as const).map((m) => (
                   <button key={m} className={edit.mode === m ? "on" : ""} onClick={() => setEdit({ ...edit, mode: m })}>
-                    {{ DAILY: "Щодня", WEEKLY: "Дні тижня", EVERY: "Кожні N днів" }[m]}
+                    {{ DAILY: "Щодня", WEEKLY: "У певні дні", EVERY: "Кожні кілька днів" }[m]}
                   </button>
                 ))}
               </div>
@@ -161,33 +176,34 @@ export default function PlanPage() {
               </div>
             )}
             {edit.mode === "EVERY" && (
-              <Field label="Кожні … днів">
-                <input className="input" type="number" min={1} max={365} value={edit.every} onChange={(e) => setEdit({ ...edit, every: Number(e.target.value) })} />
+              <Field label="Раз на скільки днів">
+                <input className="input" type="number" min={1} max={365} value={edit.every} onChange={(e) => setEdit({ ...edit, every: Number(e.target.value) })} style={{ maxWidth: 120 }} />
               </Field>
             )}
-            <Field label="Час">
-              <input className="input" type="time" value={edit.preferred_time} onChange={(e) => setEdit({ ...edit, preferred_time: e.target.value })} />
-            </Field>
-            <Field label="Засіб">
-              <input className="input" value={edit.product} onChange={(e) => setEdit({ ...edit, product: e.target.value })} />
-            </Field>
+            <div className="grid grid-2">
+              <Field label="Час">
+                <input className="input" type="time" value={edit.preferred_time} onChange={(e) => setEdit({ ...edit, preferred_time: e.target.value })} />
+              </Field>
+              <Field label="Засіб (необов’язково)">
+                <input className="input" placeholder="Напр., маска з кератином" value={edit.product} onChange={(e) => setEdit({ ...edit, product: e.target.value })} />
+              </Field>
+            </div>
             <label className="check">
               <input type="checkbox" checked={edit.reminder_enabled} onChange={(e) => setEdit({ ...edit, reminder_enabled: e.target.checked })} />
-              Нагадувати за 15 хвилин
+              Нагадати за 15 хвилин
             </label>
             <ErrorText>{err}</ErrorText>
             <div className="row">
-              <button className="btn btn--dark" onClick={save}>Зберегти</button>
+              <button className="btn btn--primary" onClick={save}>{edit.id ? "Зберегти зміни" : "Додати крок"}</button>
               {edit.id && (
-                <button className="btn btn--danger" onClick={async () => { await del(`/plan/items/${edit.id}`); setEdit(null); await plan.reload(); }}>
+                <button className="btn btn--danger" onClick={async () => { await del(`/plan/items/${edit.id}`); setEdit(null); toast("Крок видалено"); await plan.reload(); }}>
                   Видалити
                 </button>
               )}
-              <button className="btn btn--ghost" onClick={() => setEdit(null)}>Скасувати</button>
             </div>
           </div>
-        </>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }

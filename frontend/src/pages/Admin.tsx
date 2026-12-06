@@ -25,13 +25,13 @@ export default function Admin() {
   const s = stats.data;
   return (
     <div className="stack">
-      <PageHead eyebrow="Адміністрування" title="Панель" accent="ательє" />
+      <PageHead title="Адміністрування" />
       {s && (
         <div className="grid grid-4">
           <Stat dark label="Активні користувачі" value={s.users_active} hint={`очікують підтвердження: ${s.users_pending}`} />
           <Stat label="Активні плани" value={s.active_plans} />
           <Stat label="Чекіни" value={s.check_ins} hint={`прогнозів: ${s.forecasts}`} />
-          <Stat label="Збої ШІ (N-08)" value={s.ai_failures} />
+          <Stat label="Збої оцінки фото" value={s.ai_failures} />
         </div>
       )}
       <div className="card">
