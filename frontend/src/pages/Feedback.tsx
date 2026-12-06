@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { get, post } from "../api/client";
-import { useToast } from "../components/kit";
+import { Confetti, useToast } from "../components/kit";
 import { Loading, useLoad } from "../components/ui";
 
 const SCALE = ["Зовсім не згодна", "Радше ні", "Важко сказати", "Радше так", "Повністю згодна"];
@@ -30,6 +30,7 @@ export default function Feedback() {
   if (score !== null) {
     return (
       <div className="panel celebrate" style={{ maxWidth: 560, margin: "24px auto" }}>
+        <Confetti run={1} />
         <h2>Дякуємо!</h2>
         <div className="big-left" style={{ margin: "18px 0 6px" }}>{Math.round(score)}</div>
         <p className="muted">з 100 за шкалою SUS. {verdict(score)}.</p>
@@ -47,10 +48,10 @@ export default function Feedback() {
           {form.data?.last_score != null ? ` Минулого разу: ${Math.round(form.data.last_score)} з 100.` : ""}
         </p>
       </div>
-      <div className="steps">{answers.map((a, i) => <span key={i} className={a !== null ? "on" : ""} />)}</div>
+      <div className="wizard-steps">{answers.map((a, i) => <i key={i} className={a !== null ? "on" : ""} />)}</div>
       {items.map((text, i) => (
-        <div key={i} className="section" style={{ opacity: answers[i] === null && i !== answers.findIndex((a) => a === null) ? 0.55 : 1, transition: "opacity .3s" }}>
-          <p style={{ marginBottom: 14, fontSize: 18, fontWeight: 300 }}><span className="muted tiny num" style={{ marginRight: 10 }}>{i + 1}/10</span>{text}</p>
+        <div key={i} className={`panel ${answers[i] === null && i === answers.findIndex((a) => a === null) ? "card--hl" : ""}`} style={{ padding: 22 }}>
+          <p style={{ fontWeight: 600, marginBottom: 12 }}>{text}</p>
           <div className="choice" role="radiogroup" aria-label={text}>
             {SCALE.map((l, k) => (
               <button
@@ -68,7 +69,7 @@ export default function Feedback() {
       ))}
       <div className="panel">
         <label className="field">
-          <span>Що найбільше заважало або сподобалося? (необов’язково)</span>
+          <span style={{ fontWeight: 600 }}>Що найбільше заважало або сподобалося? (необов’язково)</span>
           <textarea className="input" value={comment} onChange={(e) => setComment(e.target.value)} />
         </label>
       </div>
