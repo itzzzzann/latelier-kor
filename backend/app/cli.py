@@ -61,6 +61,7 @@ def demo() -> None:
         db.add(HairProfile(user_id=user.id, hair_type="2B", porosity="MEDIUM", thickness="MEDIUM", scalp="NORMAL",
                            heat_styling_per_week=2, base_length_cm=32.0))
         db.add(CareGoal(user_id=user.id, start_length_cm=32.0, target_length_cm=45.0, target_date=date(2027, 6, 1)))
+        db.flush()
         plan = care.generate_plan(db, user)
         care.activate_plan(db, user, plan)
         plan.activated_at = datetime(2026, 5, 1, tzinfo=timezone.utc)
