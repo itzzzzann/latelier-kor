@@ -58,7 +58,7 @@ def _ctx(**kw) -> Context:
 
 
 def test_rules_regularity_and_mask():
-    codes = [a.code for a in evaluate(_ctx(regularity=0.4, deviation_cm=-1.5, deviation_flag=True, split_ends=2))]
+    codes = [a.code for a in evaluate(_ctx(regularity=0.4, deviation_cm=-1.5, deviation_flag=True, split_ends=2, days_since_trim=None))]
     assert {"R-01", "R-02", "R-04", "R-09"} <= set(codes)
 
 

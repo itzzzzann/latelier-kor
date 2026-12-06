@@ -54,7 +54,7 @@ def test_forecast_flow(client, auth, with_plan, db):
         r = client.post(f"{API}/recommendations/{with_action['id']}/accept", headers=auth)
         assert r.status_code == 200
         plan = client.get(f"{API}/plan", headers=auth).json()
-        assert any(i["source_rule"] == with_action["rule_code"] for i in plan["items"])
+        assert any(i["procedure_code"] == with_action["action"]["procedure_code"] for i in plan["items"])
     feed = client.get(f"{API}/notifications", headers=auth).json()
     assert any(n["code"] == "N-07" for n in feed)
 
