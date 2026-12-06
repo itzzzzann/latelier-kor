@@ -1,0 +1,38 @@
+/* Дизайн-система L’Atelier Kor (курсова, підрозд. 6.1): editorial beauty minimalism */
+:root {
+  --milk: #f5f2ec;
+  --cream: #efece6;
+  --sand: #c8b6a6;
+  --chocolate: #4a3525;
+  --chocolate-deep: #2a1e17;
+  --charcoal: #141414;
+  --white: #ffffff;
+
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-accent: "Cormorant Garamond", Georgia, serif;
+
+  --radius-pill: 999px;
+  --radius-card: 20px;
+  --line: 1px solid rgba(20, 20, 20, 0.18);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--milk);
+  color: var(--charcoal);
+  font-family: var(--font-sans);
+  font-weight: 300;
+  -webkit-font-smoothing: antialiased;
+}
+
+.accent { font-family: var(--font-accent); font-style: italic; font-weight: 400; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 24px; border-radius: var(--radius-pill);
+  border: var(--line); background: transparent; color: inherit;
+  font: inherit; font-weight: 400; cursor: pointer;
+}
+.btn--dark { background: var(--chocolate-deep); color: var(--milk); border-color: var(--chocolate-deep); }
