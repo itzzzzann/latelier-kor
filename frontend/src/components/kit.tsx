@@ -26,6 +26,21 @@ export function Icon({ name, size = 22 }: { name: keyof typeof PATHS | string; s
 const CAT_NAME: Record<string, string> = { WASH: "миття", CONDITION: "догляд", MASK: "маска", OIL: "олія", SCALP: "шкіра голови", PROTECT: "захист", TRIM: "стрижка" };
 export const catName = (c: string) => CAT_NAME[c] ?? "";
 
+const SHORT: Record<string, string> = {
+  WASH: "Миття", CONDITIONER: "Кондиціонер", MASK_REPAIR: "Маска", MASK_MOIST: "Зволоження", OIL_ENDS: "Олія на кінчики",
+  OIL_PREWASH: "Олійне обгортання", SCALP_MASSAGE: "Масаж голови", SCALP_SERUM: "Сироватка", HEAT_PROTECT: "Термозахист",
+  SILK_SLEEP: "Шовк на ніч", CURL_CREAM: "Крем для кучерів", CLARIFY: "Очищення", TRIM: "Підрізання",
+};
+/** Коротка назва процедури для пігулки на фото. */
+export const shortName = (code: string, full: string) => SHORT[code] ?? (full.length > 18 ? full.split(" ")[0] : full);
+
+/** «2 травня 2027» без «р.» – щоб дата не розривалася. */
+export const longDate = (s?: string | null) => {
+  if (!s) return "—";
+  const d = new Date(s);
+  return `${d.toLocaleDateString("uk-UA", { day: "numeric", month: "long" })}\u00a0${d.getFullYear()}`;
+};
+
 /* ---------------- модальне вікно (на телефоні – шторка знизу) ---------------- */
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);

@@ -4,7 +4,7 @@ import { get, post, put } from "../api/client";
 import type { DiaryDay, Forecast, PlanItem, Profile, Recommendation, Today as TodayT } from "../api/types";
 import { useAuth } from "../auth";
 import AdviceCard from "../components/AdviceCard";
-import { HairPhoto, Modal, nextZone, toZone, useToast } from "../components/kit";
+import { HairPhoto, Modal, longDate, nextZone, shortName, toZone, useToast } from "../components/kit";
 import { Field, Loading, fmtNum, useLoad } from "../components/ui";
 
 const MOODS = ["Погано", "Так собі", "Нормально", "Добре", "Чудово"];
@@ -82,7 +82,7 @@ export default function Today() {
         >
           {shown.map(({ item, done, heat_protection_used }) => (
             <button key={item.id} className={`pill pill--photo ${done ? "on" : ""}`} onClick={() => tap(item, done, heat_protection_used)}>
-              {item.procedure_name.split(" ").slice(0, 2).join(" ")}
+              {shortName(item.procedure_code, item.procedure_name)}
             </button>
           ))}
         </HairPhoto>
@@ -96,7 +96,7 @@ export default function Today() {
           <p className="lead">
             До цілі лишилося <span className="num">{fmtNum(left)}</span> см
             {nz && current != null && nz[0] - current < left ? `, а ${toZone(nz[1])} – ${fmtNum(Math.max(0.1, nz[0] - current))} см` : ""}.
-            {fc?.goal_date ? ` Найімовірніше, ${new Date(fc.goal_date).toLocaleDateString("uk-UA", { day: "numeric", month: "long" })} ${new Date(fc.goal_date).getFullYear()} року.` : ""}
+            {fc?.goal_date ? ` Найімовірніше, ${longDate(fc.goal_date)}.` : ""}
           </p>
         )}
         {left === 0 && <p className="lead">Ціль досягнута. Нову можна поставити в профілі.</p>}

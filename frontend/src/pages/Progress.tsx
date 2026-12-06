@@ -4,10 +4,9 @@ import type { CheckIn, Forecast, Profile, Recommendation } from "../api/types";
 import AdviceCard from "../components/AdviceCard";
 import AuthImage from "../components/AuthImage";
 import ForecastChart from "../components/ForecastChart";
-import { BeforeAfter, Empty, HairPhoto } from "../components/kit";
+import { BeforeAfter, Empty, HairPhoto, longDate } from "../components/kit";
 import { Loading, Score, fmtNum, useLoad } from "../components/ui";
 
-const longDate = (s?: string | null) => (s ? new Date(s).toLocaleDateString("uk-UA", { day: "numeric", month: "long", year: "numeric" }) : "—");
 const shortDate = (s?: string | null) => (s ? new Date(s).toLocaleDateString("uk-UA", { day: "numeric", month: "long" }) : "—");
 
 function Why({ f }: { f: Forecast }) {

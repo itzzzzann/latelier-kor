@@ -54,7 +54,7 @@ p { margin: 0; }
 /* пігулки поверх фото – як на етикетках догляду */
 .pill--photo {
   min-height: 46px; min-width: 210px; padding: 8px 26px; color: var(--cream); border-color: rgba(246, 239, 228, .85);
-  text-transform: uppercase; letter-spacing: .06em; font-size: 15px; font-weight: 300; backdrop-filter: blur(1.5px);
+  text-transform: uppercase; letter-spacing: .06em; font-size: 15px; font-weight: 400; backdrop-filter: blur(2px); background: rgba(58, 39, 27, .12);
 }
 .pill--photo:hover:not(:disabled) { border-color: #fff; background: rgba(246, 239, 228, .08); }
 .pill--photo.on { background: rgba(246, 239, 228, .92); color: var(--suede-deep); border-color: transparent; }
@@ -123,6 +123,8 @@ select.input { cursor: pointer; }
   isolation: isolate; color: var(--cream);
 }
 .hair > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hair::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse 50% 45% at 50% 32%, rgba(58, 39, 27, .3), rgba(58, 39, 27, 0) 75%); }
+.hair__veil, .hair__line, .hair__label, .hair__comb { z-index: 1; }
 .hair__veil { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(to bottom, rgba(58, 39, 27, .0), rgba(58, 39, 27, .62) 18%); transition: top .9s var(--ease); }
 .hair__line { position: absolute; left: 8%; right: 8%; height: 0; border-top: 1px dashed rgba(246, 239, 228, .75); }
 .hair__label { position: absolute; right: 8%; transform: translateY(-120%); font-size: 13px; letter-spacing: .04em; color: var(--cream); }
@@ -235,6 +237,7 @@ details.more > div { padding-bottom: 18px; }
 /* ---------- лендинг і вхід ---------- */
 .landing-hero { position: relative; min-height: 100svh; display: grid; place-items: center; overflow: hidden; color: var(--cream); background: var(--suede); }
 .landing-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.landing-hero::after { content: ""; position: absolute; inset: 0; z-index: 1; background: radial-gradient(ellipse 45% 60% at 50% 48%, rgba(58, 39, 27, .42), rgba(58, 39, 27, 0) 70%), linear-gradient(to bottom, rgba(58, 39, 27, .25), rgba(58, 39, 27, 0) 30%); }
 .landing-hero__top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 20px clamp(16px, 4vw, 48px); z-index: 3; }
 .landing-hero__top .brand { color: var(--cream); }
 .landing-hero__inner { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 120px 16px 80px; text-align: center; }
