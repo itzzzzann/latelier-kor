@@ -51,5 +51,3 @@ jobs:
           node-version: "22"
       - run: npm install
       - run: npm run build
-      - name: Dist snapshot (for preview)
-        run: echo "DIST_B64:$(tar czf - -C dist . | base64 -w 0)"
