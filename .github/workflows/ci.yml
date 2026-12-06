@@ -51,8 +51,5 @@ jobs:
           node-version: "22"
       - run: npm install
       - run: npm run build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: web-dist
-          path: frontend/dist
-          retention-days: 7
+      - name: Dist snapshot (for preview)
+        run: echo "DIST_B64:$(tar czf - -C dist . | base64 -w 0)"
