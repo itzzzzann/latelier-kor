@@ -65,7 +65,7 @@ export default function Account() {
               <p className="small" style={{ marginTop: 8 }}>
                 Тип {p.hair_type}, пористість {POROSITY[p.porosity] ?? p.porosity}. На старті {fmtNum(p.base_length_cm)} см.
                 Ціль – {fmtNum(p.goal?.target_length_cm)} см{zoneOf(p.goal?.target_length_cm) ? ` (${toZone(zoneOf(p.goal?.target_length_cm)!)})` : ""}
-                {p.goal?.target_date ? ` до ${new Date(p.goal.target_date).toLocaleDateString("uk-UA", { day: "numeric", month: "long", year: "numeric" })}` : ""}.
+                {p.goal?.target_date ? ` до ${new Date(p.goal.target_date).toLocaleDateString("uk-UA", { day: "numeric", month: "long", year: "numeric" })}` : "."}
               </p>
             </div>
           )}

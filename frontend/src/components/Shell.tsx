@@ -93,7 +93,7 @@ export default function Shell() {
       <aside className="side">
         <NavLink to="/today" className="brand"><Icon name="strand" size={26} /> L’Atelier Kor</NavLink>
         <nav aria-label="Розділи">
-          {NAV.map(([to, label, icon]) => (
+          {NAV.filter(([to]) => me?.role !== "ADMIN" || to === "/profile").map(([to, label, icon]) => (
             <NavLink key={to} to={to} data-tour={`nav-${icon}`}>
               <Icon name={icon} /> {label}
             </NavLink>
