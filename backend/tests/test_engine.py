@@ -65,3 +65,17 @@ def test_rules_regularity_and_mask():
 def test_rules_medical_flag():
     adv = {a.code: a for a in evaluate(_ctx(density=2, prev_density=4))}
     assert adv["R-07"].medical and adv["R-07"].action is None
+
+
+def test_anchored_variant_on_control_example():
+    """Уточнений варіант (docs/experiment): опора на лінію тренду, ширший чесний інтервал."""
+    est = e.estimate(OBS, CUTS)
+    a = e.anchor(est)
+    assert a.length == pytest.approx(36.25, abs=0.01)       # тренд у момент останнього виміру (без стрижки)
+    assert 0 < a.sigma_anchor < e.SIGMA_M
+    _, d_old = e.predict(est, date(2026, 10, 31))
+    _, d_new = e.predict(est, date(2026, 10, 31), anchored=True)
+    assert d_new > d_old
+    t, lo, hi = e.goal_date(est, 45.0, anchored=True)
+    assert lo < t < hi and t == date(2027, 5, 2)
+    assert e.deviation(est, e.Observation(date(2026, 10, 31), 36.0), anchored=True)[2]

@@ -140,10 +140,12 @@ export function nextZone(cm: number | null | undefined): [number, string] | null
 
 export function Strand({ current, target, height = 340 }: { current: number | null; target: number | null; height?: number }) {
   const maxCm = Math.max(target ?? 0, current ?? 0, 40) + 8;
+  const W = 420;
   const top = 14;
   const s = (height - top - 10) / maxCm;
   const Y = (cm: number) => top + cm * s;
-  const cx = 70;
+  const cx = 130;
+  const h = Math.min(s, 5.4); // горизонтальний масштаб силуету, щоб плечі вмістилися
   const wave = (from: number, to: number) => {
     let d = `M${cx},${Y(from)}`;
     let y = Y(from);
@@ -158,48 +160,63 @@ export function Strand({ current, target, height = 340 }: { current: number | nu
     }
     return d;
   };
+  const side = (k: 1 | -1) => {
+    const x = (cm: number) => cx + k * cm * h;
+    return `M${x(4)},${Y(20)} L${x(4.5)},${Y(25)} Q${x(6)},${Y(28)} ${x(17)},${Y(29.5)} Q${x(20)},${Y(31)} ${x(19.5)},${Y(40)} L${x(14)},${Y(64)} Q${x(13)},${Y(70)} ${x(16)},${Y(80)} L${x(16)},${Y(maxCm + 4)}`;
+  };
   const cur = current ?? 0;
+  const near = (v: number) => target != null && Math.abs(v - target) < 3;
   const zones = ZONES.filter(([v]) => v <= maxCm - 2);
+  const goalZone = target != null ? ZONES.find(([v]) => near(v)) : undefined;
+  const lx = 268;
   return (
-    <svg viewBox={`0 0 320 ${height}`} role="img" aria-label={`Довжина ${cur} см${target ? `, ціль ${target} см` : ""}`} style={{ width: "100%", height: "auto", overflow: "visible" }}>
-      {/* силует зі спини */}
-      <g fill="none" stroke="#ddd5ea" strokeWidth="2">
-        <ellipse cx={cx} cy={Y(10)} rx={8.5 * s} ry={10.5 * s} fill="#f6f4fa" />
-        <path d={`M${cx - 4 * s},${Y(20)} L${cx - 4.5 * s},${Y(25)} Q${cx - 6 * s},${Y(28)} ${cx - 20 * s},${Y(30)} Q${cx - 25 * s},${Y(32)} ${cx - 24 * s},${Y(40)} L${cx - 17 * s},${Y(66)} Q${cx - 21 * s},${Y(76)} ${cx - 20 * s},${Y(Math.min(maxCm, 88))}`} />
-        <path d={`M${cx + 4 * s},${Y(20)} L${cx + 4.5 * s},${Y(25)} Q${cx + 6 * s},${Y(28)} ${cx + 20 * s},${Y(30)} Q${cx + 25 * s},${Y(32)} ${cx + 24 * s},${Y(40)} L${cx + 17 * s},${Y(66)} Q${cx + 21 * s},${Y(76)} ${cx + 20 * s},${Y(Math.min(maxCm, 88))}`} />
-      </g>
-      {/* зони */}
-      {zones.map(([v, n]) => {
-        const passed = cur >= v - 1;
-        return (
-          <g key={v}>
-            <line x1={cx + 12} x2={150} y1={Y(v)} y2={Y(v)} stroke={passed ? "#8e2f5e" : "#cbb8f2"} strokeOpacity={passed ? 0.5 : 0.7} strokeDasharray="3 5" />
-            <circle cx={156} cy={Y(v)} r="5" fill={passed ? "#8e2f5e" : "#fff"} stroke={passed ? "#8e2f5e" : "#cbb8f2"} strokeWidth="2" />
-            <text x={168} y={Y(v) + 5} fontSize="14" fontWeight={passed ? 700 : 500} fill={passed ? "#261a33" : "#5c4f6b"} fontFamily="Manrope, sans-serif">
-              {n}
+    <svg viewBox={`0 0 ${W} ${height}`} role="img" aria-label={`Довжина ${cur} см${target ? `, ціль ${target} см` : ""}`} style={{ width: "100%", height: "auto", display: "block" }}>
+      <defs>
+        <clipPath id="strand-clip"><rect x="0" y="0" width={W} height={height} rx="16" /></clipPath>
+      </defs>
+      <g clipPath="url(#strand-clip)">
+        {/* силует зі спини */}
+        <g fill="none" stroke="#ddd5ea" strokeWidth="2">
+          <ellipse cx={cx} cy={Y(10)} rx={8.5 * h} ry={10.5 * s} fill="#f6f4fa" />
+          <path d={side(-1)} />
+          <path d={side(1)} />
+        </g>
+        {/* зони */}
+        {zones.map(([v, n]) => {
+          const passed = cur >= v - 1;
+          return (
+            <g key={v}>
+              <line x1={cx + 12} x2={lx - 12} y1={Y(v)} y2={Y(v)} stroke={passed ? "#8e2f5e" : "#cbb8f2"} strokeOpacity={passed ? 0.5 : 0.8} strokeDasharray="3 5" />
+              <circle cx={lx - 6} cy={Y(v)} r="5" fill={passed ? "#8e2f5e" : "#fff"} stroke={passed ? "#8e2f5e" : "#cbb8f2"} strokeWidth="2" />
+              {!near(v) && (
+                <text x={lx + 6} y={Y(v) + 5} fontSize="14" fontWeight={passed ? 700 : 500} fill={passed ? "#261a33" : "#5c4f6b"} fontFamily="Manrope, sans-serif">{n}</text>
+              )}
+            </g>
+          );
+        })}
+        {target != null && (
+          <g>
+            <line x1={cx - 40} x2={W - 6} y1={Y(target)} y2={Y(target)} stroke="#8e2f5e" strokeWidth="1.5" />
+            <text x={lx + 6} y={Y(target) - 8} fontSize="14" fontWeight="700" fill="#8e2f5e" fontFamily="Manrope, sans-serif">
+              ціль · {String(target).replace(".", ",")} см
+            </text>
+            {goalZone && (
+              <text x={lx + 6} y={Y(target) + 18} fontSize="13" fill="#5c4f6b" fontFamily="Manrope, sans-serif">{toZone(goalZone[1])}</text>
+            )}
+          </g>
+        )}
+        {/* пасмо: залишок до цілі пунктиром, наявна довжина – суцільно, з анімацією росту */}
+        {target != null && target > cur && <path className="strand__ghost" d={wave(cur, target)} />}
+        {cur > 0 && <path className="strand__hair strand__grow" pathLength={1} strokeDasharray="1" style={{ ["--len" as string]: 1 }} d={wave(0, cur)} />}
+        {cur > 0 && (
+          <g>
+            <circle cx={cx} cy={Y(cur)} r="9" fill="#8e2f5e" />
+            <text x={cx - 18} y={Y(cur) + 5} textAnchor="end" fontSize="15" fontWeight="700" fill="#261a33" fontFamily="Unbounded, sans-serif">
+              {String(Math.round(cur * 10) / 10).replace(".", ",")}
             </text>
           </g>
-        );
-      })}
-      {target != null && (
-        <g>
-          <line x1={cx - 30} x2={300} y1={Y(target)} y2={Y(target)} stroke="#8e2f5e" strokeWidth="1.5" />
-          <text x={300} y={Y(target) - 8} textAnchor="end" fontSize="14" fontWeight="700" fill="#8e2f5e" fontFamily="Manrope, sans-serif">
-            ціль · {target} см
-          </text>
-        </g>
-      )}
-      {/* пасмо: залишок до цілі пунктиром, наявна довжина – суцільно, з анімацією росту */}
-      {target != null && target > cur && <path className="strand__ghost" d={wave(cur, target)} />}
-      {cur > 0 && <path className="strand__hair strand__grow" pathLength={1} strokeDasharray="1" style={{ ["--len" as string]: 1 }} d={wave(0, cur)} />}
-      {cur > 0 && (
-        <g>
-          <circle cx={cx} cy={Y(cur)} r="9" fill="#8e2f5e" />
-          <text x={cx - 18} y={Y(cur) + 5} textAnchor="end" fontSize="15" fontWeight="700" fill="#261a33" fontFamily="Unbounded, sans-serif">
-            {String(Math.round(cur * 10) / 10).replace(".", ",")}
-          </text>
-        </g>
-      )}
+        )}
+      </g>
     </svg>
   );
 }

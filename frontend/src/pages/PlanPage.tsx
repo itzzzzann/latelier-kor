@@ -7,10 +7,15 @@ import { ErrorText, Field, Loading, useLoad } from "../components/ui";
 const DAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
 const DAYS_UA = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"];
 
-function occurs(rec: string, weekday: number): boolean | "~" {
+const dayKey = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5;
+
+/** Те саме правило, що й на сервері (recurrence.occurs_on): «кожні N днів» рахуються від дня активації. */
+function occurs(rec: string, day: Date, anchor: Date): boolean {
+  if (dayKey(day) < dayKey(anchor)) return false;
   if (rec === "DAILY") return true;
-  if (rec.startsWith("WEEKLY:")) return rec.slice(7).split(",").includes(DAYS[weekday]);
-  return "~";
+  if (rec.startsWith("WEEKLY:")) return rec.slice(7).split(",").includes(DAYS[(day.getDay() + 6) % 7]);
+  const n = Number(rec.slice(6)) || 1;
+  return (dayKey(day) - dayKey(anchor)) % n === 0;
 }
 
 interface Draft {
@@ -78,7 +83,11 @@ export default function PlanPage() {
     }
   }
 
-  const dayItems = p?.items.filter((i) => occurs(i.recurrence, wd) !== false) ?? [];
+  const monday = new Date();
+  monday.setDate(monday.getDate() - todayWd);
+  const dateOf = (k: number) => { const d = new Date(monday); d.setDate(monday.getDate() + k); return d; };
+  const anchor = p ? new Date(p.activated_at ?? p.created_at) : new Date();
+  const dayItems = p?.items.filter((i) => occurs(i.recurrence, dateOf(wd), anchor)) ?? [];
   const proc = procs.data?.find((x) => x.id === edit?.procedure_type_id);
 
   return (
@@ -114,10 +123,10 @@ export default function PlanPage() {
         <>
           <div className="week-strip" role="tablist" aria-label="Дні тижня">
             {DAYS_UA.map((d, k) => {
-              const n = p.items.filter((i) => occurs(i.recurrence, k) === true).length;
+              const n = p.items.filter((i) => occurs(i.recurrence, dateOf(k), anchor)).length;
               return (
                 <button key={d} role="tab" aria-selected={wd === k} className={wd === k ? "on" : ""} onClick={() => setWd(k)}>
-                  <span className="tiny" style={{ opacity: 0.7 }}>{k === todayWd ? "сьогодні" : " "}</span>
+                  <span className="tiny" style={{ opacity: 0.7 }}>{k === todayWd ? "сьогодні" : dateOf(k).getDate()}</span>
                   <b>{d}</b>
                   <span className="dots">{Array.from({ length: Math.min(n, 4) }, (_, i) => <i key={i} />)}</span>
                 </button>
@@ -126,7 +135,7 @@ export default function PlanPage() {
           </div>
 
           <div className="panel">
-            <h3 style={{ marginBottom: 6 }}>{["Понеділок", "Вівторок", "Середа", "Четвер", "П’ятниця", "Субота", "Неділя"][wd]}</h3>
+            <h3 style={{ marginBottom: 6 }}>{["Понеділок", "Вівторок", "Середа", "Четвер", "П’ятниця", "Субота", "Неділя"][wd]}, {dateOf(wd).toLocaleDateString("uk-UA", { day: "numeric", month: "long" })}</h3>
             {dayItems.length === 0 && <p className="muted small">У цей день процедур немає.</p>}
             <div className="list">
               {dayItems.map((i) => (
@@ -136,7 +145,6 @@ export default function PlanPage() {
                     <div style={{ fontWeight: 600 }}>{i.procedure_name}</div>
                     <div className="muted tiny">
                       {i.recurrence_label}{i.preferred_time ? `, о ${i.preferred_time.slice(0, 5)}` : ""}{i.product ? `, ${i.product}` : ""}
-                      {occurs(i.recurrence, wd) === "~" ? " (за графіком від дня активації)" : ""}
                     </div>
                   </div>
                   {i.reminder_enabled && <span title="Нагадування увімкнено" style={{ color: "var(--ink-2)" }}><Icon name="bell" size={18} /></span>}

@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.db.models import (
     CareGoal,
     DailyLog,
@@ -39,6 +40,11 @@ class Deferred(Exception):
 
 def _measurements(db: Session, user_id: uuid.UUID) -> list[Measurement]:
     return list(db.scalars(select(Measurement).where(Measurement.user_id == user_id).order_by(Measurement.measured_on)))
+
+
+def ANCHORED() -> bool:  # noqa: N802
+    """Уточнений інтервал (опора на тренд) – за замовчуванням; FORECAST_ANCHOR=last – формули курсової."""
+    return get_settings().forecast_anchor == "trend"
 
 
 def _haircuts(db: Session, user_id: uuid.UUID) -> list[engine.Haircut]:
@@ -83,10 +89,10 @@ def recompute(db: Session, user: User, *, stale: bool = False) -> Forecast:
         before = engine.estimate(obs[:-1], [c for c in cuts if c.day <= obs[-2].day])
         cut_after = sum(c.cut_cm for c in cuts if obs[-2].day < c.day <= obs[-1].day)
         adj = engine.Observation(obs[-1].day, obs[-1].length_cm + cut_after)
-        dev_e, _, dev_flag = engine.deviation(before, adj)
+        dev_e, _, dev_flag = engine.deviation(before, adj, ANCHORED())
 
     goal = care.active_goal(db, user.id)
-    gd = engine.goal_date(est, float(goal.target_length_cm)) if goal else None
+    gd = engine.goal_date(est, float(goal.target_length_cm), ANCHORED()) if goal else None
     today = care.user_today(user)
     reg = care.regularity(db, user.id, today)
     last = ms[-1]
@@ -107,7 +113,7 @@ def recompute(db: Session, user: User, *, stale: bool = False) -> Forecast:
         deviation_cm=dev_e, deviation_flag=dev_flag, regularity=reg, is_stale=stale, factors=factors,
     )
     until = max(gd[2] if gd else est.last_day, est.last_day + timedelta(days=90))
-    for d, l_hat, lo, hi in engine.curve(est, min(until, est.last_day + timedelta(days=730))):
+    for d, l_hat, lo, hi in engine.curve(est, min(until, est.last_day + timedelta(days=730)), anchored=ANCHORED()):
         f.points.append(ForecastPoint(day=d, length_cm=round(l_hat, 2), lo_cm=round(lo, 2), hi_cm=round(hi, 2)))
     db.add(f)
     db.flush()

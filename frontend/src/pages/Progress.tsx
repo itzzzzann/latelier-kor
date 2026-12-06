@@ -87,7 +87,7 @@ export default function Progress() {
                     <p className="muted">{fmtNum(d.target_length_cm, 0)} см, найімовірніше,</p>
                     <div className="forecast-line" style={{ marginTop: 6 }}><b>{longDate(d.goal_date)}</b></div>
                     <p className="muted" style={{ marginTop: 12 }}>
-                      Майже напевно – між {shortDate(d.goal_date_lo)} і {longDate(d.goal_date_hi)}.
+                      Майже напевно – між {shortDate(d.goal_date_lo)} і {longDate(d.goal_date_hi)}
                     </p>
                   </div>
                   {d.deviation_flag && (

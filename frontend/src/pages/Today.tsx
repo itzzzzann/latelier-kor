@@ -75,7 +75,11 @@ export default function Today() {
         <div className="panel hero-today__text" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 24 }}>
           <div>
             <p className="muted">
-              {new Date().toLocaleDateString("uk-UA", { weekday: "long", day: "numeric", month: "long" })}
+              {(() => {
+                const d = new Date();
+                const wd = d.toLocaleDateString("uk-UA", { weekday: "long" });
+                return `${wd[0].toUpperCase()}${wd.slice(1)}, ${d.toLocaleDateString("uk-UA", { day: "numeric", month: "long" })}`;
+              })()}
             </p>
             <h1 style={{ marginTop: 6 }}>{greeting()}{name ? `, ${name}` : ""}</h1>
           </div>
