@@ -45,7 +45,8 @@ class EmailIn(BaseModel):
 
 
 class LoginIn(BaseModel):
-    email: EmailStr
+    # Формат не перевіряємо: невірна адреса дає звичайну помилку входу, а не 422
+    email: str = Field(max_length=254)
     password: str
 
 

@@ -1,7 +1,10 @@
-"""Адаптер IObjectStorage: MinIO/S3 у робочому режимі, пам’ять – у тестах (NFR-06: приватний бакет)."""
+"""Адаптер IObjectStorage: локальний каталог (за замовчуванням), S3-сумісне сховище або пам’ять у тестах.
+
+Фото не роздаються напряму, лише через API власнику (NFR-06)."""
 from __future__ import annotations
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Protocol
 
 from app.core.config import get_settings
@@ -25,6 +28,29 @@ class MemoryStorage:
 
     def delete(self, key: str) -> None:
         self._d.pop(key, None)
+
+
+class FileStorage:
+    def __init__(self, root: str) -> None:
+        self.root = Path(root).resolve()
+        self.root.mkdir(parents=True, exist_ok=True)
+
+    def _path(self, key: str) -> Path:
+        p = (self.root / key).resolve()
+        if self.root not in p.parents:
+            raise ValueError("invalid key")
+        return p
+
+    def put(self, key: str, data: bytes, content_type: str) -> None:
+        p = self._path(key)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+
+    def get(self, key: str) -> bytes:
+        return self._path(key).read_bytes()
+
+    def delete(self, key: str) -> None:
+        self._path(key).unlink(missing_ok=True)
 
 
 class S3Storage:
@@ -64,4 +90,9 @@ class S3Storage:
 
 @lru_cache
 def get_storage() -> IObjectStorage:
-    return MemoryStorage() if get_settings().storage_backend == "memory" else S3Storage()
+    s = get_settings()
+    if s.storage_backend == "memory":
+        return MemoryStorage()
+    if s.storage_backend == "s3":
+        return S3Storage()
+    return FileStorage(s.storage_dir)
