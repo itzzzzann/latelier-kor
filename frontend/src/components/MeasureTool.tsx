@@ -7,10 +7,10 @@ type P = [number, number];
 export interface Calibration { photo_id: string; ref: [P, P]; hair: [P, P]; ref_cm: number }
 
 const STEPS = [
-  { label: "лівий край картки", color: "#d9b88b" },
-  { label: "правий край картки", color: "#d9b88b" },
-  { label: "маківку", color: "#f6efe4" },
-  { label: "кінчики найдовшого пасма", color: "#f6efe4" },
+  { label: "лівий край картки", color: "#f2c14e" },
+  { label: "правий край картки", color: "#f2c14e" },
+  { label: "маківку", color: "#cbb8f2" },
+  { label: "кінчики найдовшого пасма", color: "#cbb8f2" },
 ];
 const d = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
@@ -51,19 +51,19 @@ export default function MeasureTool({ path, photoId, onChange }: { path: string;
     <div className="stack">
       <p className="small">
         {pts.length < 4 ? (
-          <>Торкнися: <b style={{ color: "var(--camel)" }}>{STEPS[pts.length].label}</b> ({pts.length + 1} з 4)</>
+          <>Торкнися: <b style={{ color: "var(--berry)" }}>{STEPS[pts.length].label}</b> ({pts.length + 1} з 4)</>
         ) : (
-          <>Вийшло <b className="num" style={{ color: "var(--camel)" }}>{fmtNum(cm)} см</b>. Якщо схоже на правду – зберігай.</>
+          <>Вийшло <b className="num" style={{ color: "var(--berry)" }}>{fmtNum(cm)} см</b>. Якщо схоже на правду – зберігай.</>
         )}
       </p>
       <div className="measure" onClick={click} style={{ maxWidth: 440 }}>
         {src ? <img ref={img} src={src} alt="Фото для виміру" draggable={false} onLoad={() => setPts([...pts])} /> : <div className="skeleton" style={{ aspectRatio: "3 / 4" }} />}
         {src && (
           <svg viewBox={`0 0 ${nw} ${nh}`} preserveAspectRatio="none">
-            {pts.length >= 2 && <line x1={pts[0][0]} y1={pts[0][1]} x2={pts[1][0]} y2={pts[1][1]} stroke="#d9b88b" strokeWidth={nw / 150} />}
-            {pts.length >= 4 && <line x1={pts[2][0]} y1={pts[2][1]} x2={pts[3][0]} y2={pts[3][1]} stroke="#f6efe4" strokeWidth={nw / 150} strokeDasharray={`${nw / 60} ${nw / 90}`} />}
+            {pts.length >= 2 && <line x1={pts[0][0]} y1={pts[0][1]} x2={pts[1][0]} y2={pts[1][1]} stroke="#f2c14e" strokeWidth={nw / 150} />}
+            {pts.length >= 4 && <line x1={pts[2][0]} y1={pts[2][1]} x2={pts[3][0]} y2={pts[3][1]} stroke="#cbb8f2" strokeWidth={nw / 150} strokeDasharray={`${nw / 60} ${nw / 90}`} />}
             {pts.map((p, i) => (
-              <circle key={i} cx={p[0]} cy={p[1]} r={nw / 55} fill={STEPS[i].color} stroke="#2b1e16" strokeWidth={nw / 300} />
+              <circle key={i} cx={p[0]} cy={p[1]} r={nw / 55} fill={STEPS[i].color} stroke="#261a33" strokeWidth={nw / 300} />
             ))}
           </svg>
         )}
