@@ -101,9 +101,29 @@ npm run dev        # http://localhost:5173, запити /api проксіюют
 /admin/*                      адміністрування
 ```
 
+## Доопрацювання для дипломної роботи
+
+| Що | Де |
+|---|---|
+| Новий інтерфейс «Пасмо»: 4 розділи, довжина як образ на силуеті, спливаючі вікна, підказки-знайомство, святкування досягнень, мова без технічних кодів | `frontend/src` |
+| Вимір довжини за фото з банківською карткою як еталоном (4 дотики) | `monitoring/measure.py`, `MeasureTool.tsx` |
+| Оцінка стану волосся моделлю Claude (vision) | `monitoring/ai.py`, `AI_PROVIDER=anthropic` |
+| Експеримент з точністю прогнозу: 4 сценарії × 2000 імітованих користувачів, порівняння з базовими методами | `backend/research/forecast_experiment.py`, [`docs/experiment`](docs/experiment/README.md) |
+| Уточнений інтервал прогнозу (опора на лінію тренду), покриття 92 % замість 82 % | `analytics/engine.py`, `FORECAST_ANCHOR=trend` |
+| PWA: встановлення на телефон, push-сповіщення | `frontend/public`, `notifications/channels.py` |
+| Нагадування в Telegram | `notifications/channels.py`, `TELEGRAM_BOT_*` |
+| Анкета зручності SUS у застосунку і статистика в адмін-панелі | `engagement/router.py`, `Feedback.tsx` |
+| Протокол польового дослідження (SUS, точність виміру за фото, Бленд–Альтман) | [`docs/usability-study.md`](docs/usability-study.md), `research/measurement_agreement.py` |
+| Розгортання в інтернеті з автоматичним HTTPS | `docker-compose.prod.yml`, [`docs/deploy.md`](docs/deploy.md) |
+
+Відтворити експеримент: `cd backend && python -m research.forecast_experiment`.
+
 ## Перевірка
 
-CI (GitHub Actions) на кожен PR: ruff і pytest на PostgreSQL, міграція Alembic і заповнення демо-даних, збирання фронтенду (`tsc` + Vite). Тест `test_engine.py` відтворює контрольний приклад розд. 2: v̂ = 0,0411 см/добу, дата цілі 30.04.2027, інтервал 10.04–26.05.2027.
+CI (GitHub Actions) на кожен PR:
+- ruff і pytest на PostgreSQL (у т. ч. контрольний приклад розд. 2: v̂ = 0,0411 см/добу, дата цілі 30.04.2027, інтервал 10.04–26.05.2027 за формулами курсової);
+- міграції Alembic і заповнення демо-даних, збирання фронтенду (`tsc` + Vite);
+- повний стек у Docker і наскрізний прогін інтерфейсу в Chromium (`e2e/screens.py`): вхід, усі розділи на ПК і телефоні, повний чекін із виміром за фото, адмін-панель; падає на будь-якій помилці JavaScript.
 
 ## Етапи реалізації
 
