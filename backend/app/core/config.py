@@ -34,8 +34,9 @@ class Settings(BaseSettings):
     ai_max_attempts: int = 3            # BR-09
     ai_model: str = "gpt-4o-mini"
 
-    # Сховище фото: "s3" (MinIO) або "memory" (тести)
-    storage_backend: str = "s3"
+    # Сховище фото: "file" (каталог storage_dir), "s3" (S3-сумісне) або "memory" (тести)
+    storage_backend: str = "file"
+    storage_dir: str = "/data/photos"
     max_photo_mb: int = 15              # BR-07
 
     # Посилання в листах

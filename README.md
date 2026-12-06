@@ -10,7 +10,7 @@
 |---|---|
 | Клієнт | React 18, TypeScript, Vite |
 | Сервер | Python 3.12, FastAPI, SQLAlchemy 2, Alembic |
-| Дані | PostgreSQL 16, MinIO (S3) для фото |
+| Дані | PostgreSQL 16; фото – у томі Docker (або S3-сумісне сховище, `STORAGE_BACKEND=s3`) |
 | Обчислення | NumPy (модель прогнозу), OpenCV (якість фото) |
 | Розгортання | Docker Compose, Nginx |
 
@@ -27,7 +27,7 @@ backend/            FastAPI (модульний моноліт)
   migrations/       Alembic
   tests/            pytest, у т. ч. контрольний приклад розд. 2
 frontend/           React + Vite, дизайн-система в src/styles/tokens.css
-docker-compose.yml  db, minio, api, worker, web
+docker-compose.yml  db, api, worker, web
 ```
 
 ## Запуск
@@ -41,7 +41,6 @@ docker compose up --build
 
 - вебклієнт: http://localhost:8080
 - API та Swagger: http://localhost:8000/docs
-- консоль MinIO: http://localhost:9001 (minioadmin / minioadmin)
 
 Облікові записи, що створюються під час першого запуску:
 
