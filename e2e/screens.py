@@ -117,6 +117,18 @@ try:
                     page.wait_for_timeout(700)
                     page.screenshot(path=str(OUT / "33-why-modal.png"))
             ctx.close()
+
+        # адміністратор: SUS-статистика і користувачі
+        ctx = b.new_context(viewport={"width": 1366, "height": 860})
+        page = ctx.new_page()
+        watch(page)
+        page.goto(BASE + "/login")
+        page.fill("input[type=email]", "admin@latelier.app")
+        page.fill("input[type=password]", "admin12345")
+        page.click("button:has-text('Увійти')")
+        page.wait_for_url("**/admin", timeout=15000)
+        shot(page, "70-admin")
+        ctx.close()
         b.close()
 
 except Exception as exc:  # noqa: BLE001
