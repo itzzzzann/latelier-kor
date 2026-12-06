@@ -1,154 +1,235 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { get, post, put } from "../api/client";
-import type { Forecast, Profile, Recommendation, Today as TodayT } from "../api/types";
+import type { DiaryDay, Forecast, PlanItem, Profile, Recommendation, Today as TodayT } from "../api/types";
 import { useAuth } from "../auth";
-import ForecastChart from "../components/ForecastChart";
-import { ErrorText, Loading, Stat, fmtDate, fmtNum, pct, useLoad } from "../components/ui";
+import AdviceCard from "../components/AdviceCard";
+import { Confetti, Icon, Modal, Strand, catIcon, nextZone, toZone, useToast, zoneOf } from "../components/kit";
+import { Field, Loading, fmtNum, useLoad } from "../components/ui";
 
-/** Ф4 «Сьогодні» – головна сторінка (рис. 6.3, б): де я зараз, що зробити сьогодні, чи все за планом. */
+const MOODS = ["😣", "😕", "🙂", "😊", "🤩"];
+const MOOD_LABEL = ["Погано", "Так собі", "Нормально", "Добре", "Чудово"];
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 5 ? "Доброї ночі" : h < 12 ? "Доброго ранку" : h < 18 ? "Добрий день" : "Добрий вечір";
+}
+
+/** «Сьогодні»: де я зараз, що зробити сьогодні, як почуваюся. */
 export default function Today() {
   const { me } = useAuth();
+  const toast = useToast();
   const today = useLoad(() => get<TodayT>("/today"));
   const extra = useLoad(() =>
-    Promise.all([get<Profile | null>("/profile"), get<Forecast>("/forecast"), get<Recommendation[]>("/recommendations")]),
+    Promise.all([get<Profile | null>("/profile"), get<Forecast>("/forecast"), get<Recommendation[]>("/recommendations"), get<DiaryDay[]>("/diary")]),
   );
-  const [note, setNote] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+  const [heatAsk, setHeatAsk] = useState<PlanItem | null>(null);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const [cutOpen, setCutOpen] = useState(false);
+  const [cut, setCut] = useState({ cm: "", note: "" });
+  const [party, setParty] = useState(0);
 
   if (today.loading && !today.data) return <Loading />;
   const t = today.data;
   const profile = extra.data?.[0] ?? null;
   const fc = extra.data?.[1] ?? null;
   const recs = extra.data?.[2] ?? [];
+  const diary = extra.data?.[3] ?? [];
   const current = fc?.last_length_cm ?? profile?.base_length_cm ?? null;
   const target = profile?.goal?.target_length_cm ?? null;
-  const left = current && target ? Math.max(0, target - current) : null;
+  const left = current != null && target != null ? Math.max(0, target - current) : null;
+  const nz = nextZone(current);
+  const name = me?.display_name?.split(" ")[0];
 
-  async function toggle(id: string, done: boolean, heat?: boolean | null) {
+  async function toggle(item: PlanItem, done: boolean, heat: boolean | null = null) {
     try {
-      today.setData(await post<TodayT>("/today/check", { plan_item_id: id, done, heat_protection_used: heat ?? null }));
+      const before = t?.done_count ?? 0;
+      const r = await post<TodayT>("/today/check", { plan_item_id: item.id, done, heat_protection_used: heat });
+      today.setData(r);
+      if (done && r.planned_count > 0 && r.done_count === r.planned_count && before < r.planned_count) {
+        setParty((p) => p + 1);
+        toast(r.streak_days > 1 ? `Усе на сьогодні зроблено. Серія: ${r.streak_days} дн. 🌿` : "Усе на сьогодні зроблено 🌿");
+      }
     } catch (e) {
-      setErr((e as Error).message);
+      toast((e as Error).message, "error");
     }
   }
 
+  async function saveNote(rating: number | null, text: string | null) {
+    try {
+      today.setData(await put<TodayT>("/today/note", { note: text, rating }));
+    } catch (e) {
+      toast((e as Error).message, "error");
+    }
+  }
+
+  const ringP = t && t.planned_count ? Math.round((t.done_count / t.planned_count) * 100) : 0;
+  const recent = diary.flatMap((d) => d.entries.map((e) => ({ ...e, day: d.day }))).slice(0, 5);
+
   return (
     <div className="stack">
-      <div className="spread">
-        <div>
-          <div className="eyebrow">{new Date().toLocaleDateString("uk-UA", { weekday: "long", day: "numeric", month: "long" })}</div>
-          <h2 style={{ marginTop: 8 }}>
-            Привіт, {me?.display_name || "красуне"}.{" "}
-            {left !== null && (
-              <span className="accent">{left > 0 ? `До цілі – ${fmtNum(left)} см` : "Ціль досягнута!"}</span>
-            )}
-          </h2>
-        </div>
-        <Link to="/checkin" className="btn btn--sm">Новий чекін</Link>
-      </div>
+      <Confetti run={party} />
 
-      {current !== null && target !== null && profile && (
-        <div className="card card--cream">
-          <div className="spread small muted">
-            <span>{fmtNum(profile.goal?.start_length_cm ?? profile.base_length_cm)} см</span>
-            <span>{fmtNum(target)} см</span>
+      <section className="hero-today">
+        <div className="panel hero-today__text" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 24 }}>
+          <div>
+            <p className="muted">
+              {(() => {
+                const d = new Date();
+                const wd = d.toLocaleDateString("uk-UA", { weekday: "long" });
+                return `${wd[0].toUpperCase()}${wd.slice(1)}, ${d.toLocaleDateString("uk-UA", { day: "numeric", month: "long" })}`;
+              })()}
+            </p>
+            <h1 style={{ marginTop: 6 }}>{greeting()}{name ? `, ${name}` : ""}</h1>
           </div>
-          <div style={{ height: 6, background: "var(--white)", borderRadius: 3, marginTop: 8 }}>
-            <div
-              style={{
-                height: 6,
-                borderRadius: 3,
-                background: "var(--chocolate-deep)",
-                width: `${Math.min(100, Math.max(3, ((current - (profile.goal?.start_length_cm ?? profile.base_length_cm)) / (target - (profile.goal?.start_length_cm ?? profile.base_length_cm))) * 100))}%`,
-              }}
-            />
+          {left != null && left > 0 ? (
+            <div>
+              <div className="big-left">{fmtNum(left)}<span style={{ fontSize: "0.4em", marginLeft: 8 }}>см</span></div>
+              <p className="muted" style={{ marginTop: 6 }}>
+                до цілі в {fmtNum(target, 0)} см.
+                {nz && current != null && nz[0] - current < left ? ` Ще ${fmtNum(Math.max(0.1, nz[0] - current))} см – і буде ${toZone(nz[1])}.` : ""}
+              </p>
+            </div>
+          ) : left === 0 ? (
+            <div>
+              <div className="big-left">🎉</div>
+              <p style={{ marginTop: 6 }}>Ціль досягнута. Можна поставити нову в профілі.</p>
+            </div>
+          ) : null}
+          <div className="row">
+            {t && t.streak_days > 0 && <span className="chip-streak">🔥 {t.streak_days} {t.streak_days === 1 ? "день" : t.streak_days < 5 ? "дні" : "днів"} поспіль</span>}
+            {fc?.goal_date && <span className="tag">Прогноз: {new Date(fc.goal_date).toLocaleDateString("uk-UA", { day: "numeric", month: "long", year: "numeric" })}</span>}
           </div>
         </div>
-      )}
+        <div className="panel" data-tour="strand">
+          <Strand current={current} target={target} height={320} />
+          {current != null && <p className="muted small" style={{ textAlign: "center", marginTop: 4 }}>Зараз {fmtNum(current)} см{zoneOf(current) ? `, ${toZone(zoneOf(current)!)}` : ""}</p>}
+        </div>
+      </section>
 
-      <div className="grid grid-2">
-        <div className="card">
-          <div className="spread">
-            <h3>Кроки на сьогодні</h3>
-            <span className="muted small">{t ? `${t.done_count} з ${t.planned_count}` : ""}</span>
+      <section className="grid grid-2" style={{ alignItems: "start" }}>
+        <div className="panel" data-tour="steps">
+          <div className="spread" style={{ marginBottom: 8 }}>
+            <div>
+              <h3>Кроки на сьогодні</h3>
+              <p className="muted small">{t?.planned_count ? `${t.done_count} з ${t.planned_count} зроблено` : "Сьогодні вихідний для волосся"}</p>
+            </div>
+            {t && t.planned_count > 0 && <div className="progress-ring" style={{ ["--p" as string]: ringP }}>{ringP}%</div>}
           </div>
-          <ErrorText>{err || today.error}</ErrorText>
-          {t && t.items.length === 0 && <p className="muted">Сьогодні процедур немає – відпочинок для волосся.</p>}
+          {t && t.items.length === 0 && <p className="muted small">Жодних процедур за планом. Відпочинок теж частина догляду.</p>}
           {t?.items.map(({ item, done, heat_protection_used }) => (
-            <div key={item.id} className="row" style={{ padding: "12px 0", borderTop: "1px solid rgba(200,182,166,.35)" }}>
-              <button className={`tick ${done ? "on" : ""}`} aria-label="Відмітити" onClick={() => toggle(item.id, !done, heat_protection_used)}>
-                {done ? "✓" : ""}
+            <div key={item.id} className={`step ${done ? "done" : ""}`}>
+              <button
+                className={`tick ${done ? "on" : ""}`}
+                aria-label={done ? `Скасувати: ${item.procedure_name}` : `Зроблено: ${item.procedure_name}`}
+                onClick={() => (!done && item.is_heat ? setHeatAsk(item) : toggle(item, !done, heat_protection_used))}
+              >
+                {done && <Icon name="check" size={18} />}
               </button>
-              <div style={{ flex: 1 }}>
-                <div style={done ? { textDecoration: "line-through", opacity: 0.6 } : undefined}>{item.procedure_name}</div>
-                <div className="muted small">
-                  {item.preferred_time?.slice(0, 5) ?? "будь-коли"}
-                  {item.product ? ` · ${item.product}` : ""}
+              <span className="cat" aria-hidden>{catIcon(item.category)}</span>
+              <div className="step__body">
+                <div className="step__name">{item.procedure_name}</div>
+                <div className="muted tiny">
+                  {item.preferred_time ? `о ${item.preferred_time.slice(0, 5)}` : "будь-коли"}
+                  {item.product ? `, ${item.product}` : ""}
+                  {done && item.is_heat ? (heat_protection_used ? ", з термозахистом" : ", без термозахисту") : ""}
                 </div>
-                {item.is_heat && done && (
-                  <label className="check small" style={{ marginTop: 6 }}>
-                    <input type="checkbox" checked={!!heat_protection_used} onChange={(e) => toggle(item.id, true, e.target.checked)} />
-                    Використано термозахист
-                  </label>
-                )}
               </div>
             </div>
           ))}
         </div>
 
-        <div className="stack" style={{ marginTop: 0 }}>
-          <div className="grid grid-2">
-            <Stat label="Регулярність, 14 днів" value={pct(t?.regularity_14d)} hint="частка виконаних кроків" />
-            <Stat
-              dark
-              label="Дата цілі"
-              value={fc?.goal_date ? fmtDate(fc.goal_date) : "—"}
-              hint={fc?.status === "READY" ? `${fmtNum(fc.velocity_cm_month, 2)} см/міс` : "після 2 чекінів"}
-            />
-          </div>
-          <div className="card">
-            <h3>Як ви сьогодні?</h3>
-            <div className="choice" style={{ margin: "12px 0" }}>
-              {[1, 2, 3, 4, 5].map((r) => (
-                <button
-                  key={r}
-                  className={t?.rating === r ? "on" : ""}
-                  onClick={async () => today.setData(await put<TodayT>("/today/note", { note: note ?? t?.note ?? null, rating: r }))}
-                >
-                  {["😣", "😕", "🙂", "😊", "🤩"][r - 1]}
+        <div className="stack">
+          <div className="panel">
+            <h3>Як волосся сьогодні?</h3>
+            <div className="moods" style={{ margin: "14px 0 10px" }}>
+              {MOODS.map((m, k) => (
+                <button key={m} className={t?.rating === k + 1 ? "on" : ""} aria-label={MOOD_LABEL[k]} title={MOOD_LABEL[k]} onClick={() => saveNote(k + 1, t?.note ?? null)}>
+                  {m}
                 </button>
               ))}
             </div>
-            <textarea
-              className="input"
-              placeholder="Нотатка дня: засіб, відчуття, зміни…"
-              value={note ?? t?.note ?? ""}
-              onChange={(e) => setNote(e.target.value)}
-              onBlur={async () => note !== null && today.setData(await put<TodayT>("/today/note", { note, rating: t?.rating ?? null }))}
-            />
+            {t?.note ? (
+              <p className="small" style={{ cursor: "pointer" }} onClick={() => { setNote(t.note ?? ""); setNoteOpen(true); }}>«{t.note}»</p>
+            ) : (
+              <button className="link small" onClick={() => { setNote(""); setNoteOpen(true); }}>Додати нотатку</button>
+            )}
+          </div>
+
+          {recs[0] && <AdviceCard r={recs[0]} compact onChange={() => void extra.reload()} />}
+
+          <div className="panel">
+            <div className="spread">
+              <h3>Нещодавно</h3>
+              <button className="btn btn--sm" onClick={() => setCutOpen(true)}><Icon name="scissors" size={16} /> Була стрижка</button>
+            </div>
+            {recent.length === 0 && <p className="muted small" style={{ marginTop: 10 }}>Тут з’являтимуться відмічені кроки, нотатки й стрижки.</p>}
+            <div className="list" style={{ marginTop: 6 }}>
+              {recent.map((e) => (
+                <div key={e.id} className="small">
+                  <span className="muted tiny">{new Date(e.day).toLocaleDateString("uk-UA", { day: "numeric", month: "short" })} </span>
+                  {e.type === "PROCEDURE" && <>{e.procedure_name ?? "Процедура"}</>}
+                  {e.type === "NOTE" && <>{e.rating ? MOODS[e.rating - 1] + " " : ""}{e.note ?? ""}</>}
+                  {e.type === "HAIRCUT" && <>✂️ Стрижка, мінус {fmtNum(e.cut_length_cm)} см</>}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {fc?.status === "READY" && (
-        <div className="card">
-          <div className="spread">
-            <h3>Прогноз довжини</h3>
-            <Link to="/forecast" className="small">Детальніше</Link>
-          </div>
-          <ForecastChart f={fc} height={220} />
+      {fc?.status === "DEFERRED" && (
+        <div className="card card--soft spread">
+          <p className="small" style={{ maxWidth: "60ch" }}>{fc.message ?? "Прогноз з’явиться після двох вимірів."} Перший крок – фото й вимір довжини.</p>
+          <Link to="/checkin" className="btn btn--primary btn--sm"><Icon name="camera" size={18} /> Зробити чекін</Link>
         </div>
       )}
 
-      {recs.length > 0 && (
-        <div className="card card--cream">
-          <div className="eyebrow">Порада дня · {recs[0].rule_code}</div>
-          <h3 style={{ margin: "8px 0" }}>{recs[0].title}</h3>
-          <p className="muted small" style={{ margin: 0 }}>{recs[0].explanation}</p>
-          <Link to="/advice" className="btn btn--sm" style={{ marginTop: 12 }}>Усі поради</Link>
+      <Modal open={!!heatAsk} onClose={() => setHeatAsk(null)} title="Термозахист був?">
+        <p className="muted" style={{ marginBottom: 18 }}>Гаряче укладання без захисту – найчастіша причина посічених кінчиків. Це впливає на поради.</p>
+        <div className="row">
+          <button className="btn btn--primary" onClick={() => { void toggle(heatAsk!, true, true); setHeatAsk(null); }}>Так, з термозахистом</button>
+          <button className="btn" onClick={() => { void toggle(heatAsk!, true, false); setHeatAsk(null); }}>Ні</button>
         </div>
-      )}
+      </Modal>
+
+      <Modal open={noteOpen} onClose={() => setNoteOpen(false)} title="Нотатка дня">
+        <textarea className="input" placeholder="Новий засіб, відчуття, що змінилося…" value={note} onChange={(e) => setNote(e.target.value)} />
+        <div className="row" style={{ marginTop: 16 }}>
+          <button className="btn btn--primary" onClick={async () => { await saveNote(t?.rating ?? null, note || null); setNoteOpen(false); toast("Нотатку збережено"); }}>Зберегти нотатку</button>
+        </div>
+      </Modal>
+
+      <Modal open={cutOpen} onClose={() => setCutOpen(false)} title="Записати стрижку">
+        <p className="muted small" style={{ marginBottom: 16 }}>Зрізані сантиметри не рахуються як втрата: прогноз їх врахує.</p>
+        <div className="grid grid-2">
+          <Field label="Скільки зрізали, см">
+            <input className="input" type="number" inputMode="decimal" step="0.5" min="0.1" value={cut.cm} onChange={(e) => setCut({ ...cut, cm: e.target.value })} />
+          </Field>
+          <Field label="Коментар">
+            <input className="input" placeholder="Напр., підрівняли кінчики" value={cut.note} onChange={(e) => setCut({ ...cut, note: e.target.value })} />
+          </Field>
+        </div>
+        <button
+          className="btn btn--primary"
+          style={{ marginTop: 18 }}
+          disabled={!cut.cm}
+          onClick={async () => {
+            try {
+              await post("/diary/haircut", { cut_length_cm: Number(cut.cm), note: cut.note || null });
+              setCutOpen(false);
+              setCut({ cm: "", note: "" });
+              toast("Стрижку записано");
+              void extra.reload();
+            } catch (e) {
+              toast((e as Error).message, "error");
+            }
+          }}
+        >
+          Записати стрижку
+        </button>
+      </Modal>
     </div>
   );
 }

@@ -5,15 +5,12 @@ import Shell from "./components/Shell";
 import { Loading } from "./components/ui";
 import Account from "./pages/Account";
 import Admin from "./pages/Admin";
-import Advice from "./pages/Advice";
 import { Forgot, Login, Register, Reset, Verify } from "./pages/AuthPages";
 import CheckInPage from "./pages/CheckInPage";
-import Diary from "./pages/Diary";
-import ForecastPage from "./pages/ForecastPage";
 import Landing from "./pages/Landing";
-import Notifications from "./pages/Notifications";
 import Onboarding from "./pages/Onboarding";
 import PlanPage from "./pages/PlanPage";
+import Progress from "./pages/Progress";
 import Today from "./pages/Today";
 
 function Private({ children, admin }: { children: ReactNode; admin?: boolean }) {
@@ -43,13 +40,16 @@ export default function App() {
       <Route element={<Private><Shell /></Private>}>
         <Route path="/today" element={<NeedsPlan><Today /></NeedsPlan>} />
         <Route path="/plan" element={<PlanPage />} />
-        <Route path="/diary" element={<Diary />} />
+        <Route path="/progress" element={<Progress />} />
         <Route path="/checkin" element={<CheckInPage />} />
         <Route path="/checkin/:id" element={<CheckInPage />} />
-        <Route path="/forecast" element={<ForecastPage />} />
-        <Route path="/advice" element={<Advice />} />
-        <Route path="/notifications" element={<Notifications />} />
-        <Route path="/account" element={<Account />} />
+        <Route path="/profile" element={<Account />} />
+        {/* старі адреси зі сповіщень і листів */}
+        <Route path="/forecast" element={<Navigate to="/progress" replace />} />
+        <Route path="/advice" element={<Navigate to="/progress?tab=advice" replace />} />
+        <Route path="/diary" element={<Navigate to="/today" replace />} />
+        <Route path="/notifications" element={<Navigate to="/today" replace />} />
+        <Route path="/account" element={<Navigate to="/profile" replace />} />
         <Route path="/admin" element={<Private admin><Admin /></Private>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

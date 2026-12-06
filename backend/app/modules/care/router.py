@@ -31,7 +31,7 @@ HairType = Literal["1A", "1B", "1C", "2A", "2B", "2C", "3A", "3B", "3C", "4A", "
 # ------------------------------------------------------------------ профіль і ціль (Ф2)
 class ProfileIn(BaseModel):
     hair_type: HairType
-    porosity: Literal["LOW", "MEDIUM", "HIGH"]
+    porosity: Literal["LOW", "MEDIUM", "HIGH", "UNKNOWN"]
     thickness: Literal["FINE", "MEDIUM", "COARSE"] | None = None
     scalp: Literal["DRY", "NORMAL", "OILY"] | None = None
     chemical_history: list[str] = []
@@ -241,6 +241,7 @@ class TodayOut(BaseModel):
     note: str | None
     rating: int | None
     regularity_14d: float | None
+    streak_days: int = 0
 
 
 @router.get("/today", response_model=TodayOut)
@@ -256,7 +257,8 @@ def today(db: DB, user: CurrentUser, day: date | None = None) -> TodayOut:
            for i in sorted(items, key=lambda x: (x.preferred_time or time(23, 59), x.position))]
     return TodayOut(day=d, items=out, done_count=sum(1 for x in out if x.done), planned_count=len(out),
                     note=note.note if note else None, rating=note.rating if note else None,
-                    regularity_14d=svc.regularity(db, user.id, svc.user_today(user)))
+                    regularity_14d=svc.regularity(db, user.id, svc.user_today(user)),
+                    streak_days=svc.streak(db, user.id, svc.user_today(user)))
 
 
 class CheckIn_(BaseModel):

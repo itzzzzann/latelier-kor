@@ -19,7 +19,7 @@ from app.db.models import (
 )
 from app.modules.analytics import service as analytics
 from app.modules.care import service as care
-from app.modules.monitoring import quality
+from app.modules.monitoring import measure, quality
 from app.modules.monitoring.ai import AIUnavailable, get_ai_client
 from app.modules.monitoring.storage import get_storage
 from app.modules.notifications.service import notify, notify_admins
@@ -173,8 +173,16 @@ def analyze(cid: uuid.UUID, db: DB, user: CurrentUser) -> CheckInOut:
     return ci_out(c)
 
 
+class Calibration(BaseModel):
+    photo_id: uuid.UUID | None = None
+    ref: tuple[tuple[float, float], tuple[float, float]]
+    hair: tuple[tuple[float, float], tuple[float, float]]
+    ref_cm: float = Field(default=measure.CARD_WIDTH_CM, gt=1, le=50)
+
+
 class MeasurementIn(BaseModel):
-    length_cm: float = Field(gt=0, le=150)
+    length_cm: float | None = Field(default=None, gt=0, le=150)
+    calibration: Calibration | None = None
     measured_on: date | None = None
     density_score: int | None = Field(default=None, ge=1, le=5)
     split_ends_score: int | None = Field(default=None, ge=1, le=5)
@@ -189,13 +197,24 @@ def save_measurement(cid: uuid.UUID, data: MeasurementIn, db: DB, user: CurrentU
     if c.measurement is not None:
         raise HTTPException(409, "Вимір для цього чекіну вже збережено")
     ai = c.ai_result or {}
+    length, source, calib = data.length_cm, None, None
+    if data.calibration is not None:
+        try:
+            length = measure.length_from_photo(data.calibration.ref, data.calibration.hair, data.calibration.ref_cm)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        if not 1 <= length <= 150:
+            raise HTTPException(422, f"Вийшло {length} см – схоже, точки позначено неточно. Спробуй ще раз.")
+        source, calib = MeasurementSource.PHOTO_CALIBRATED, data.calibration.model_dump(mode="json")
+    if length is None:
+        raise HTTPException(422, "Вкажи довжину або познач точки на фото")
     m = Measurement(
-        user_id=user.id, measured_on=data.measured_on or care.user_today(user), length_cm=data.length_cm,
+        user_id=user.id, measured_on=data.measured_on or care.user_today(user), length_cm=length, calibration=calib,
         density_score=data.density_score or ai.get("density"),
         split_ends_score=data.split_ends_score or ai.get("split_ends"),
         shine_score=data.shine_score or ai.get("shine"),
         smoothness_score=data.smoothness_score or ai.get("smoothness"),
-        source=MeasurementSource.AI_ASSISTED if ai else MeasurementSource.MANUAL,
+        source=source or (MeasurementSource.AI_ASSISTED if ai else MeasurementSource.MANUAL),
     )
     c.measurement = m
     c.status = CheckInStatus.DONE

@@ -97,6 +97,7 @@ class PhotoAngle(str, enum.Enum):
 class MeasurementSource(str, enum.Enum):
     MANUAL = "MANUAL"
     AI_ASSISTED = "AI_ASSISTED"
+    PHOTO_CALIBRATED = "PHOTO_CALIBRATED"
 
 
 class RecStatus(str, enum.Enum):
@@ -169,7 +170,7 @@ class HairProfile(Base):
     id: Mapped[uuid.UUID] = _uuid()
     user_id: Mapped[uuid.UUID] = _fk("users.id", unique=True)
     hair_type: Mapped[str] = mapped_column(String(4))            # 1A…4C
-    porosity: Mapped[str] = mapped_column(String(10))            # LOW | MEDIUM | HIGH
+    porosity: Mapped[str] = mapped_column(String(10))            # LOW | MEDIUM | HIGH | UNKNOWN
     thickness: Mapped[str | None] = mapped_column(String(10))    # FINE | MEDIUM | COARSE
     scalp: Mapped[str | None] = mapped_column(String(10))        # DRY | NORMAL | OILY
     chemical_history: Mapped[list[str]] = mapped_column(JSON, default=list)
@@ -329,6 +330,8 @@ class Measurement(Base):
     shine_score: Mapped[int | None] = mapped_column(SmallInteger)
     smoothness_score: Mapped[int | None] = mapped_column(SmallInteger)
     source: Mapped[MeasurementSource] = mapped_column(_enum(MeasurementSource), default=MeasurementSource.MANUAL)
+    # Точки еталона й волосся на фото (вимір за фото), для перевірки й експерименту
+    calibration: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
     check_in: Mapped[CheckIn] = relationship(back_populates="measurement")
     __table_args__ = (CheckConstraint("length_cm BETWEEN 1 AND 150", name="ck_meas_length"),)

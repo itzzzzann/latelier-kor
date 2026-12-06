@@ -2,22 +2,21 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { post } from "../api/client";
 import { useAuth } from "../auth";
+import { Icon, Strand } from "../components/kit";
 import { ErrorText, Field } from "../components/ui";
 
 function AuthLayout({ title, accent, children }: { title: string; accent: string; children: ReactNode }) {
   return (
     <div className="auth">
       <div className="auth__art">
-        <Link to="/" className="eyebrow" style={{ color: "var(--sand)", textDecoration: "none" }}>L’ATELIER KOR</Link>
-        <div>
-          <div className="arch" style={{ width: 220, minHeight: 300, marginBottom: 24 }} />
-          <p style={{ maxWidth: 320, color: "rgba(245,242,236,.7)" }}>Відрощуйте волосся з планом, щоденником і прогнозом.</p>
+        <Link to="/" className="brand"><Icon name="strand" size={26} /> L’Atelier Kor</Link>
+        <div style={{ maxWidth: 360 }}>
+          <Strand current={38} target={52} height={300} />
         </div>
+        <p style={{ maxWidth: 340, color: "rgba(246,244,250,.75)" }}>План догляду, щоденник і прогноз: коли волосся досягне потрібної довжини.</p>
       </div>
       <div className="auth__form">
-        <h2 style={{ fontSize: 36, marginBottom: 28 }}>
-          {title} <span className="accent">{accent}</span>
-        </h2>
+        <h2 style={{ marginBottom: 28 }}>{title} {accent}</h2>
         {children}
       </div>
     </div>
@@ -51,11 +50,11 @@ export function Register() {
 
   if (sent) {
     return (
-      <AuthLayout title="Перевірте" accent="пошту">
-        <p>Ми надіслали лист на <b>{sent.email}</b>. Посилання для підтвердження дійсне 24 години.</p>
+      <AuthLayout title="Перевір" accent="пошту">
+        <p>Ми надіслали лист на <b>{sent.email}</b>. Посилання в ньому діє 24 години.</p>
         {sent.dev_token && (
           <p className="notice">
-            Режим розробки: <Link to={`/verify?token=${sent.dev_token}`}>підтвердити e-mail зараз</Link>
+            Пошту на сервері ще не налаштовано, тож можна <Link to={`/verify?token=${sent.dev_token}`}>підтвердити адресу одразу</Link>.
           </p>
         )}
       </AuthLayout>
@@ -63,9 +62,9 @@ export function Register() {
   }
   const s = strength(f.password);
   return (
-    <AuthLayout title="Створіть" accent="акаунт">
+    <AuthLayout title="Створи" accent="акаунт">
       <form className="stack" onSubmit={submit}>
-        <Field label="Ім’я">
+        <Field label="Як до тебе звертатися">
           <input className="input" value={f.display_name} onChange={(e) => setF({ ...f, display_name: e.target.value })} />
         </Field>
         <Field label="E-mail">
@@ -77,15 +76,15 @@ export function Register() {
         </Field>
         <label className="check">
           <input type="checkbox" checked={f.consent_personal} onChange={(e) => setF({ ...f, consent_personal: e.target.checked })} />
-          Погоджуюся на обробку персональних даних (обов’язково)
+          Погоджуюся на обробку персональних даних
         </label>
         <label className="check">
           <input type="checkbox" checked={f.consent_ai} onChange={(e) => setF({ ...f, consent_ai: e.target.checked })} />
-          Дозволяю оцінювати фото волосся ШІ-сервісом (можна змінити в налаштуваннях)
+          Дозволяю оцінювати фото волосся моделлю. Можна змінити будь-коли в профілі.
         </label>
         <ErrorText>{err}</ErrorText>
         <div className="row">
-          <button className="btn btn--dark" disabled={busy || !f.consent_personal}>Зареєструватися</button>
+          <button className="btn btn--dark" disabled={busy || !f.consent_personal}>Створити акаунт</button>
           <Link to="/login" className="muted small">Уже маю акаунт</Link>
         </div>
       </form>
@@ -111,7 +110,7 @@ export function Login() {
     }
   }
   return (
-    <AuthLayout title="З поверненням" accent="до ательє">
+    <AuthLayout title="З поверненням" accent="">
       <form className="stack" onSubmit={submit}>
         <Field label="E-mail">
           <input className="input" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
@@ -122,7 +121,7 @@ export function Login() {
         <ErrorText>{err}</ErrorText>
         <div className="row">
           <button className="btn btn--dark">Увійти</button>
-          <Link to="/forgot" className="muted small">Забули пароль?</Link>
+          <Link to="/forgot" className="muted small">Забула пароль?</Link>
           <Link to="/register" className="muted small">Реєстрація</Link>
         </div>
       </form>
@@ -144,7 +143,7 @@ export function Verify() {
       .catch((x) => setErr((x as Error).message));
   }, [params, signIn, nav]);
   return (
-    <AuthLayout title="Підтвердження" accent="e-mail">
+    <AuthLayout title="Підтвердження" accent="пошти">
       {err ? <ErrorText>{err}</ErrorText> : <p className="muted">Перевіряємо посилання…</p>}
     </AuthLayout>
   );
@@ -154,7 +153,7 @@ export function Forgot() {
   const [email, setEmail] = useState("");
   const [done, setDone] = useState(false);
   return (
-    <AuthLayout title="Відновлення" accent="пароля">
+    <AuthLayout title="Новий пароль" accent="">
       {done ? (
         <p>Якщо акаунт існує, ми надіслали лист із посиланням (дійсне 1 годину).</p>
       ) : (
@@ -182,7 +181,7 @@ export function Reset() {
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
   return (
-    <AuthLayout title="Новий" accent="пароль">
+    <AuthLayout title="Новий пароль" accent="">
       {ok ? (
         <p>
           Пароль змінено. <Link to="/login">Увійти</Link>

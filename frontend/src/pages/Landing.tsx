@@ -1,20 +1,28 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth";
+import { Icon, Strand } from "../components/kit";
 
-/** Лендинг (рис. 6.3, а): журнальний розворот, фото в арці, бейдж «45 см». */
+const HOW: [string, string, string][] = [
+  ["🗓️", "План під твоє волосся", "Процедури за типом, пористістю і звичками. З нагадуваннями, без зайвого."],
+  ["✅", "Відмітка в один дотик", "Зробила маску – торкнулася кружечка. Серія днів показує, як іде."],
+  ["📸", "Чекін раз на два тижні", "Три фото і вимір. Довжину можна виміряти просто за фото з карткою."],
+  ["📈", "Прогноз дати", "Коли буде до лопаток чи до талії – і що на це впливає."],
+];
+
+/** Лендинг: пасмо, що росте до цілі, – головний образ продукту. */
 export default function Landing() {
   const { me } = useAuth();
   return (
     <div className="landing">
-      <header className="spread">
-        <div className="eyebrow" style={{ color: "var(--charcoal)" }}>L’ATELIER KOR</div>
+      <header>
+        <span className="brand" style={{ padding: 0 }}><Icon name="strand" size={28} /> L’Atelier Kor</span>
         <div className="row">
           {me ? (
-            <Link className="btn btn--dark btn--sm" to="/today">До застосунку</Link>
+            <Link className="btn btn--primary btn--sm" to="/today">Відкрити застосунок</Link>
           ) : (
             <>
               <Link className="btn btn--ghost btn--sm" to="/login">Увійти</Link>
-              <Link className="btn btn--sm" to="/register">Реєстрація</Link>
+              <Link className="btn btn--sm" to="/register">Створити акаунт</Link>
             </>
           )}
         </div>
@@ -22,48 +30,36 @@ export default function Landing() {
 
       <section className="hero">
         <div>
-          <div className="eyebrow">Догляд · трекінг · прогноз</div>
-          <h1 style={{ margin: "20px 0 24px" }}>
-            Волосся, що росте <span className="accent">за планом</span>, не навмання
-          </h1>
-          <p className="muted" style={{ maxWidth: 480, fontSize: 17 }}>
-            Персональний план догляду, щоденник у один дотик, фото-чекіни і прогноз дати, коли ви досягнете бажаної довжини –
-            з поясненням, що на неї впливає.
+          <h1>Знай, коли волосся відросте</h1>
+          <p>
+            Персональний план догляду, щоденник в один дотик і прогноз дати, коли буде потрібна довжина. З поясненням, що на неї
+            впливає.
           </p>
           <div className="row" style={{ marginTop: 32 }}>
-            <Link className="btn btn--dark" to={me ? "/today" : "/register"}>Створити план догляду</Link>
-            <a className="btn" href="#how">Як це працює</a>
+            <Link className="btn btn--primary" to={me ? "/today" : "/register"}>Скласти мій план</Link>
+            <a className="btn btn--ghost" href="#how">Як це працює</a>
           </div>
         </div>
-        <div style={{ position: "relative" }}>
-          <div className="arch" style={{ minHeight: 460 }} />
-          <div className="hero__badge">
-            <div>
-              <div style={{ fontSize: 30, fontWeight: 300 }}>45 см</div>
-              <div className="muted small">до 30.04</div>
-            </div>
+        <div className="hero__visual" style={{ position: "relative" }}>
+          <Strand current={33} target={45} height={380} />
+          <div className="card card--ink" style={{ position: "absolute", left: -20, bottom: 40, padding: "14px 18px", boxShadow: "var(--shadow-pop)" }}>
+            <div className="tiny" style={{ color: "var(--lilac)" }}>до лопаток, найімовірніше</div>
+            <div className="num" style={{ fontSize: 22 }}>30 квітня</div>
           </div>
         </div>
       </section>
 
-      <section id="how" className="grid grid-3" style={{ marginTop: 40 }}>
-        {[
-          ["01", "План", "Процедури, підібрані за типом і пористістю волосся, з нагадуваннями."],
-          ["02", "Щоденник", "Відмітка кроку в один дотик, нотатки й самопочуття, облік стрижок."],
-          ["03", "Чекін", "Раз на два тижні – три фото і вимір довжини, оцінка стану волосся."],
-          ["04", "Прогноз", "Дата досягнення цілі з 95 % інтервалом і поради, коли щось іде не так."],
-        ].map(([n, t, d]) => (
-          <div key={n} className="card card--cream">
-            <div className="accent" style={{ fontSize: 28 }}>{n}</div>
-            <h3 style={{ margin: "8px 0" }}>{t}</h3>
-            <p className="muted small" style={{ margin: 0 }}>{d}</p>
-          </div>
+      <section id="how" className="how">
+        {HOW.map(([i, t, d]) => (
+          <article key={t}>
+            <div className="cat">{i}</div>
+            <h3 style={{ marginBottom: 6 }}>{t}</h3>
+            <p className="muted small">{d}</p>
+          </article>
         ))}
       </section>
 
-      <p className="muted small" style={{ marginTop: 48 }}>
-        Прогнози й поради мають довідковий характер і не є медичною консультацією.
-      </p>
+      <p className="muted tiny" style={{ marginTop: 40 }}>Прогнози й поради довідкові й не замінюють консультацію лікаря-трихолога.</p>
     </div>
   );
 }

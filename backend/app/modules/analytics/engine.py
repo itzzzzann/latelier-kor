@@ -92,18 +92,52 @@ def estimate(obs: list[Observation], cuts: list[Haircut] | None = None) -> Estim
                     last.day, last.length_cm, pts)
 
 
-def predict(est: Estimate, day: date) -> tuple[float, float]:
-    """Формули 2.9–2.10: прогноз L̂(t) і напівширина 95 % інтервалу Δ(t)."""
+@dataclass(frozen=True)
+class Anchor:
+    """Опорна точка прогнозу на лінії тренду (уточнення за результатами експерименту)."""
+    length: float          # L_fit(t_n) = L̄ + v̂ (t_n − t̄)
+    sigma_anchor: float    # СКВ опорної точки
+    sigma_meas: float      # оцінка похибки одного виміру σ̂ = max(√s², σ_m)
+
+
+def anchor(est: Estimate) -> Anchor:
+    """Замість останнього (зашумленого) виміру прогноз спирається на значення лінії тренду
+    в момент останнього виміру. Дисперсія опори: σ̂²/n + (t_n − t̄)²·σ_v²."""
+    sig = math.sqrt(max(est.s2 or 0.0, SIGMA_M ** 2))
+    if est.n < 2 or est.s_t == 0:
+        return Anchor(est.last_length, 0.0, sig)
+    t_n = est.corrected[-1][0]
+    cut_total = est.corrected[-1][1] - est.last_length          # стрижки, враховані у L̃
+    fit = est.l_mean + est.v_hat * (t_n - est.t_mean) - cut_total
+    var = sig ** 2 / est.n + (t_n - est.t_mean) ** 2 * est.sigma_v ** 2
+    return Anchor(fit, math.sqrt(var), sig)
+
+
+def _base(est: Estimate, anchored: bool) -> tuple[float, float]:
+    """Опорна довжина і дисперсія «шуму» прогнозу без складової швидкості."""
+    if anchored:
+        a = anchor(est)
+        return a.length, a.sigma_meas ** 2 + a.sigma_anchor ** 2
+    return est.last_length, SIGMA_M ** 2
+
+
+def predict(est: Estimate, day: date, anchored: bool = False) -> tuple[float, float]:
+    """Формули 2.9–2.10: прогноз L̂(t) і напівширина 95 % інтервалу Δ(t).
+
+    anchored=True – уточнений варіант (експеримент, docs/experiment): опора на лінію тренду
+    і дисперсія σ̂² + σ_A² + (σ_v·Δt)² замість σ_m² + (σ_v·Δt)²."""
     dt = (day - est.last_day).days
-    l_hat = est.last_length + est.v_hat * dt
-    delta = Z95 * math.sqrt(SIGMA_M ** 2 + (est.sigma_v * dt) ** 2)
+    base, var0 = _base(est, anchored)
+    l_hat = base + est.v_hat * dt
+    delta = Z95 * math.sqrt(var0 + (est.sigma_v * dt) ** 2)
     return l_hat, delta
 
 
-def goal_date(est: Estimate, target_cm: float) -> tuple[date, date, date] | None:
+def goal_date(est: Estimate, target_cm: float, anchored: bool = False) -> tuple[date, date, date] | None:
     """Формули 2.11–2.12: дата досягнення цілі та її 95 % інтервал."""
-    remain = target_cm - est.last_length
-    if remain <= 0:
+    base, _ = _base(est, anchored)
+    remain = target_cm - (base if anchored else est.last_length)
+    if remain <= 0 or (anchored and est.last_length >= target_cm):
         return est.last_day, est.last_day, est.last_day
     if est.v_hat <= 0:
         return None
@@ -119,21 +153,20 @@ def goal_date(est: Estimate, target_cm: float) -> tuple[date, date, date] | None
     return d(t_star), d(lo), d(hi)
 
 
-def deviation(est_before: Estimate, obs: Observation) -> tuple[float, float, bool]:
+def deviation(est_before: Estimate, obs: Observation, anchored: bool = False) -> tuple[float, float, bool]:
     """Формула 2.13: e = L_obs − L̂(t_obs); відхилення фіксується, якщо |e| > max(1 см; 2σ)."""
-    l_hat, _ = predict(est_before, obs.day)
+    l_hat, delta = predict(est_before, obs.day, anchored)
     e = obs.length_cm - l_hat
-    dt = (obs.day - est_before.last_day).days
-    threshold = max(DEVIATION_MIN_CM, 2 * math.sqrt(SIGMA_M ** 2 + (est_before.sigma_v * dt) ** 2))
+    threshold = max(DEVIATION_MIN_CM, 2 * delta / Z95)
     return e, threshold, abs(e) > threshold
 
 
-def curve(est: Estimate, until: date, step_days: int = 15) -> list[tuple[date, float, float, float]]:
+def curve(est: Estimate, until: date, step_days: int = 15, anchored: bool = False) -> list[tuple[date, float, float, float]]:
     """Точки графіка прогнозу від останнього виміру до `until`."""
     out = []
     d = est.last_day
     while d <= until:
-        l_hat, delta = predict(est, d)
+        l_hat, delta = predict(est, d, anchored)
         out.append((d, l_hat, l_hat - delta, l_hat + delta))
         d += timedelta(days=step_days)
     return out

@@ -75,6 +75,7 @@ export interface Today {
   note: string | null;
   rating: number | null;
   regularity_14d: number | null;
+  streak_days: number;
 }
 
 export interface DiaryDay {

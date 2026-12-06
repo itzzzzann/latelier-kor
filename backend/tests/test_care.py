@@ -72,3 +72,15 @@ def test_reminder_skipped_when_done(client, auth, db, with_plan):
     feed = client.get(f"{API}/notifications", headers=auth).json()
     sent_titles = [n["body"] for n in feed if n["code"] == "N-03"]
     assert not any(item["procedure_name"] in b for b in sent_titles)
+
+
+def test_unknown_porosity_and_streak(client, auth):
+    assert client.put(f"{API}/profile", json={**PROFILE, "porosity": "UNKNOWN"}, headers=auth).status_code == 200
+    plan = client.post(f"{API}/plan/generate", headers=auth).json()
+    assert plan["items"]                                                         # «не знаю» → як середня
+    client.post(f"{API}/plan/{plan['id']}/activate", headers=auth)
+    t = client.get(f"{API}/today", headers=auth).json()
+    assert t["streak_days"] == 0
+    for it in t["items"]:
+        t = client.post(f"{API}/today/check", json={"plan_item_id": it["item"]["id"]}, headers=auth).json()
+    assert t["streak_days"] == (1 if t["planned_count"] else 0)

@@ -22,14 +22,12 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
   return { data, error, loading, reload: load, setData };
 }
 
-export function PageHead({ eyebrow, title, accent, children }: { eyebrow?: string; title: string; accent?: string; children?: ReactNode }) {
+export function PageHead({ title, accent, sub, children }: { eyebrow?: string; title: string; accent?: string; sub?: ReactNode; children?: ReactNode }) {
   return (
     <div className="page-head spread">
       <div>
-        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
-        <h2 style={{ marginTop: 8 }}>
-          {title} {accent && <span className="accent">{accent}</span>}
-        </h2>
+        <h2>{title}{accent ? ` ${accent}` : ""}</h2>
+        {sub && <p className="muted">{sub}</p>}
       </div>
       {children}
     </div>
@@ -39,7 +37,7 @@ export function PageHead({ eyebrow, title, accent, children }: { eyebrow?: strin
 export function Stat({ label, value, hint, dark }: { label: string; value: ReactNode; hint?: ReactNode; dark?: boolean }) {
   return (
     <div className={`card stat ${dark ? "card--dark" : ""}`}>
-      <div className="eyebrow" style={dark ? { color: "var(--sand)" } : undefined}>{label}</div>
+      <div className="eyebrow" style={dark ? { color: "var(--lilac)" } : undefined}>{label}</div>
       <div className="stat__value">{value}</div>
       {hint && <div className="muted small">{hint}</div>}
     </div>
@@ -78,7 +76,7 @@ export function Score({ value }: { value: number | null | undefined }) {
 }
 
 export function Loading() {
-  return <p className="muted">Завантаження…</p>;
+  return <div className="skeleton" aria-label="Завантаження" />;
 }
 
 export function ErrorText({ children }: { children: ReactNode }) {

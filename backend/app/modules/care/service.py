@@ -70,7 +70,9 @@ def pick_procedures(db: Session, profile: HairProfile) -> list[ProcedureType]:
     for p in db.scalars(select(ProcedureType).where(ProcedureType.is_active).order_by(ProcedureType.category)):
         if p.hair_types and profile.hair_type not in p.hair_types:
             continue
-        if p.porosity and profile.porosity not in p.porosity:
+        # «Не знаю» трактуємо як середню пористість: найбезпечніший набір процедур
+        por = profile.porosity if profile.porosity in ("LOW", "MEDIUM", "HIGH") else "MEDIUM"
+        if p.porosity and por not in p.porosity:
             continue
         if p.is_heat and profile.heat_styling_per_week == 0:
             continue
@@ -173,6 +175,32 @@ def regularity(db: Session, user_id: uuid.UUID, today: date, window: int = 14) -
             num += w if item.id in done else 0.0
         d += timedelta(days=1)
     return round(num / den, 3) if den else None
+
+
+def streak(db: Session, user_id: uuid.UUID, today: date, limit: int = 365) -> int:
+    """Скільки днів поспіль (до сьогодні) виконано всі заплановані кроки.
+
+    Дні без процедур серію не переривають; сьогоднішній незавершений день теж
+    не перериває, бо він ще триває."""
+    plan = active_plan(db, user_id)
+    if plan is None:
+        return 0
+    anchor = plan_anchor(plan)
+    start = max(today - timedelta(days=limit), anchor)
+    logs = {lg.day: lg for lg in db.scalars(
+        select(DailyLog).where(DailyLog.user_id == user_id, DailyLog.day >= start, DailyLog.day <= today))}
+    count = 0
+    d = today
+    while d >= start:
+        items = items_for_day(plan, d)
+        if items:
+            done = done_item_ids(logs.get(d))
+            if all(i.id in done for i in items):
+                count += 1
+            elif d != today:
+                break
+        d -= timedelta(days=1)
+    return count
 
 
 def to_float(v: Decimal | float | None) -> float | None:

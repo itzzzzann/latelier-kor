@@ -4,7 +4,9 @@
 1–5 для густоти, кінчиків, блиску й гладкості та коротким коментарем.
 Оцінювати довжину й ставити діагнози моделі заборонено.
 
-Підтримується OpenAI-сумісний endpoint /chat/completions (AI_API_URL, AI_API_KEY, AI_MODEL).
+Підтримувані постачальники (AI_PROVIDER):
+- anthropic – Claude Messages API (AI_API_KEY, AI_MODEL; AI_API_URL необов’язковий);
+- openai – будь-який OpenAI-сумісний endpoint /chat/completions (AI_API_URL, AI_API_KEY, AI_MODEL).
 Якщо AI_API_URL не задано, у режимі розробки використовується DemoAIClient,
 що формує детерміновані бали з характеристик зображень (лише для демонстрації).
 """
@@ -65,7 +67,50 @@ class HttpAIClient:
                                  "response_format": {"type": "json_object"}, "temperature": 0})
             r.raise_for_status()
             text = r.json()["choices"][0]["message"]["content"]
-            return _validate(json.loads(text))
+            return _validate(_parse_json(text))
+        except Exception as exc:  # noqa: BLE001
+            raise AIUnavailable(str(exc)) from exc
+
+
+def _parse_json(text: str) -> dict:
+    """Модель іноді загортає JSON у ```-блок – прибираємо обгортку."""
+    t = text.strip()
+    if t.startswith("```"):
+        t = t.split("\n", 1)[1] if "\n" in t else t[3:]
+        t = t.rsplit("```", 1)[0]
+    start, end = t.find("{"), t.rfind("}")
+    return json.loads(t[start:end + 1])
+
+
+def _media_type(b: bytes) -> str:
+    return "image/png" if b[:8] == b"\x89PNG\r\n\x1a\n" else "image/jpeg"
+
+
+class AnthropicAIClient:
+    """Claude Messages API з зображеннями (vision)."""
+
+    URL = "https://api.anthropic.com/v1/messages"
+
+    def assess(self, current: list[bytes], previous: list[bytes]) -> dict:
+        s = get_settings()
+        content: list[dict] = []
+        for label, imgs in (("Попередній чекін:", previous), ("Поточний чекін:", current)):
+            if not imgs:
+                continue
+            content.append({"type": "text", "text": label})
+            for b in imgs:
+                content.append({"type": "image", "source": {"type": "base64", "media_type": _media_type(b),
+                                                            "data": base64.b64encode(b).decode()}})
+        content.append({"type": "text", "text": PROMPT})
+        try:
+            r = httpx.post(s.ai_api_url or self.URL, timeout=s.ai_timeout_seconds,
+                           headers={"x-api-key": s.ai_api_key, "anthropic-version": "2023-06-01",
+                                    "content-type": "application/json"},
+                           json={"model": s.ai_model, "max_tokens": 400, "temperature": 0,
+                                 "messages": [{"role": "user", "content": content}]})
+            r.raise_for_status()
+            text = "".join(p.get("text", "") for p in r.json()["content"] if p.get("type") == "text")
+            return _validate(_parse_json(text))
         except Exception as exc:  # noqa: BLE001
             raise AIUnavailable(str(exc)) from exc
 
@@ -100,6 +145,8 @@ class DemoAIClient:
 
 def get_ai_client() -> IAIClient:
     s = get_settings()
+    if s.ai_provider == "anthropic" and s.ai_api_key:
+        return AnthropicAIClient()
     if s.ai_api_url:
         return HttpAIClient()
     if s.is_dev:
