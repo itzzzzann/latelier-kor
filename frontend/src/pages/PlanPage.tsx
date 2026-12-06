@@ -134,7 +134,7 @@ export default function PlanPage() {
             })}
           </div>
 
-          <div className="panel" style={{ maxWidth: 760 }}>
+          <div className="panel" style={{ maxWidth: 820 }}>
             <h3 style={{ marginBottom: 6 }}>{["Понеділок", "Вівторок", "Середа", "Четвер", "П’ятниця", "Субота", "Неділя"][wd]}, {dateOf(wd).toLocaleDateString("uk-UA", { day: "numeric", month: "long" })}</h3>
             {dayItems.length === 0 && <p className="muted small">У цей день процедур немає.</p>}
             <div className="list">

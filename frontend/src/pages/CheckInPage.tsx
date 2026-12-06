@@ -124,7 +124,7 @@ export default function CheckInPage() {
   return (
     <div style={{ maxWidth: 760, margin: "0 auto" }}>
       <div className="spread">
-        <h2>{["Фото", "Оцінка фото", "Довжина"][step]}</h2>
+        <h2>{["Три фото", "Оцінка фото", "Довжина"][step]}</h2>
         <button className="btn btn--ghost btn--sm" onClick={() => nav("/progress")}>Продовжити пізніше</button>
       </div>
       <div className="wizard-steps" aria-label={`Крок ${step + 1} з 3`}>
