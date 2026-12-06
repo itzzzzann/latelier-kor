@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ApiError, post, put } from "../api/client";
 import type { Plan } from "../api/types";
 import { useAuth } from "../auth";
-import { Icon, Modal, Strand, catIcon, toZone, zoneOf } from "../components/kit";
+import { HairPhoto, Modal, catName, toZone, zoneOf } from "../components/kit";
 import { Choice, ErrorText, Field, fmtNum } from "../components/ui";
 
 const GROUPS: [string, string, string][] = [
@@ -81,13 +81,13 @@ export default function Onboarding() {
   return (
     <div className="landing" style={{ maxWidth: 820 }}>
       <header>
-        <span className="brand" style={{ padding: 0 }}><Icon name="strand" size={26} /> L’Atelier Kor</span>
+        <span className="brand">L’Atelier Kor</span>
         <span className="muted small">Крок {step + 1} з 4</span>
       </header>
       <div className="steps">{[0, 1, 2, 3].map((i) => <span key={i} className={i <= step ? "on" : ""} />)}</div>
 
       {step === 0 && (
-        <div className="panel stack">
+        <div className="stack" style={{ maxWidth: 720 }}>
           <h2>{me?.display_name ? `${me.display_name.split(" ")[0]}, яке в тебе волосся?` : "Яке в тебе волосся?"}</h2>
           <p className="muted">Від цього залежать процедури в плані. Якщо сумніваєшся – обери найближче, змінити можна будь-коли.</p>
           <div className="grid grid-4">
@@ -95,14 +95,13 @@ export default function Onboarding() {
               <button
                 key={g}
                 type="button"
-                className={`card ${p.group === g ? "card--hl" : ""}`}
-                style={{ textAlign: "left", cursor: "pointer", border: "none", font: "inherit", background: p.group === g ? "var(--mist)" : "var(--pearl)" }}
+                style={{ textAlign: "left", cursor: "pointer", font: "inherit", color: "inherit", padding: 18, borderRadius: 20, background: p.group === g ? "rgba(92,61,41,.08)" : "transparent", border: `1px solid ${p.group === g ? "var(--ink)" : "var(--line-strong)"}` }}
                 onClick={() => setP({ ...p, group: g })}
               >
-                <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="var(--berry)" strokeWidth="2.5" strokeLinecap="round" aria-hidden>
+                <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="var(--camel)" strokeWidth="2.5" strokeLinecap="round" aria-hidden>
                   <path d={g === "1" ? "M14 4v32M22 4v32M30 4v32" : g === "2" ? "M12 4c6 8-6 16 0 24s-6 8 0 8M24 4c6 8-6 16 0 24s-6 8 0 8" : g === "3" ? "M14 4c8 4-8 8 0 12s-8 8 0 12-8 8 0 8M28 4c8 4-8 8 0 12s-8 8 0 12-8 8 0 8" : "M12 4c5 2-5 4 0 6s-5 4 0 6-5 4 0 6-5 4 0 6-5 4 0 6M26 4c5 2-5 4 0 6s-5 4 0 6-5 4 0 6-5 4 0 6-5 4 0 6"} />
                 </svg>
-                <div style={{ fontWeight: 700, marginTop: 8 }}>{n}</div>
+                <div style={{ marginTop: 8 }}>{n}</div>
                 <div className="muted tiny">{d}</div>
               </button>
             ))}
@@ -122,7 +121,7 @@ export default function Onboarding() {
       )}
 
       {step === 1 && (
-        <div className="panel stack">
+        <div className="stack" style={{ maxWidth: 720 }}>
           <h2>Трохи про звички</h2>
           <Field label="Шкіра голови">
             <Choice value={p.scalp} options={[["DRY", "Суха"], ["NORMAL", "Нормальна"], ["OILY", "Швидко жирніє"]]} onChange={(v) => setP({ ...p, scalp: v })} />
@@ -143,7 +142,7 @@ export default function Onboarding() {
             <span className="hint">Можна нічого не обирати.</span>
           </Field>
           <Field label={`Фен, праска чи плойка: ${p.heat_styling_per_week === 0 ? "не користуюся" : `${p.heat_styling_per_week} раз(и) на тиждень`}`}>
-            <input type="range" min={0} max={14} value={p.heat_styling_per_week} onChange={(e) => setP({ ...p, heat_styling_per_week: Number(e.target.value) })} style={{ accentColor: "var(--berry)" }} />
+            <input type="range" min={0} max={14} value={p.heat_styling_per_week} onChange={(e) => setP({ ...p, heat_styling_per_week: Number(e.target.value) })} style={{ accentColor: "var(--suede)" }} />
           </Field>
           <div className="row">
             <button className="btn" onClick={() => setStep(0)}>Назад</button>
@@ -153,8 +152,8 @@ export default function Onboarding() {
       )}
 
       {step === 2 && (
-        <div className="hero-today">
-          <div className="panel stack">
+        <div className="split">
+          <div className="stack" style={{ maxWidth: 720 }}>
             <h2>Довжина і ціль</h2>
             <p className="muted small">
               Розчеши сухе волосся, нахили голову вперед і виміряй стрічкою від маківки до кінчиків найдовшого пасма.
@@ -182,20 +181,19 @@ export default function Onboarding() {
               <button className="btn btn--primary" disabled={!base || !target || busy} onClick={saveProfile}>{busy ? "Складаємо план…" : "Скласти план"}</button>
             </div>
           </div>
-          <div className="panel"><Strand current={base} target={target} height={320} /></div>
+          <div><HairPhoto current={base} target={target} caption={target ? `Ціль – ${fmtNum(target)} см` : "Вкажи довжину і ціль"} /></div>
         </div>
       )}
 
       {step === 3 && plan && (
-        <div className="panel stack">
+        <div className="stack" style={{ maxWidth: 720 }}>
           <h2>Твій стартовий план</h2>
           <p className="muted">Підібрано під твоє волосся. Будь-який крок можна змінити чи прибрати в розділі «План».</p>
           <div className="list">
             {plan.items.map((i) => (
               <div key={i.id} className="row" style={{ flexWrap: "nowrap" }}>
-                <span className="cat">{catIcon(i.category)}</span>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 600 }}>{i.procedure_name}</div>
+                  <div>{i.procedure_name} <span className="muted tiny">· {catName(i.category)}</span></div>
                   <div className="muted tiny">{i.recurrence_label}{i.preferred_time ? `, о ${i.preferred_time.slice(0, 5)}` : ""}</div>
                 </div>
               </div>

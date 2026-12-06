@@ -32,8 +32,8 @@ export default function AdviceCard({ r, onChange, compact }: { r: Recommendation
 
   const closed = r.status !== "NEW";
   return (
-    <div className={`card advice ${r.medical ? "advice--medical" : ""}`}>
-      {r.medical && <span className="tag tag--warn" style={{ marginBottom: 10 }}>Варто порадитися з трихологом</span>}
+    <div className="advice">
+      {r.medical && <p style={{ marginBottom: 10 }}><span className="tag tag--warn">Варто порадитися з трихологом</span></p>}
       <h3 style={{ marginBottom: 6 }}>{r.title}</h3>
       <p className="muted small">{r.explanation}</p>
       {r.action_label && !closed && <p className="small" style={{ marginTop: 8 }}>Що зміниться: у плані з’явиться «{r.action_label}».</p>}

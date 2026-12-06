@@ -37,7 +37,7 @@ export function PageHead({ title, accent, sub, children }: { eyebrow?: string; t
 export function Stat({ label, value, hint, dark }: { label: string; value: ReactNode; hint?: ReactNode; dark?: boolean }) {
   return (
     <div className={`card stat ${dark ? "card--dark" : ""}`}>
-      <div className="eyebrow" style={dark ? { color: "var(--lilac)" } : undefined}>{label}</div>
+      <div className="eyebrow" style={dark ? { color: "var(--honey)" } : undefined}>{label}</div>
       <div className="stat__value">{value}</div>
       {hint && <div className="muted small">{hint}</div>}
     </div>

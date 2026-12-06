@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { del, get, openPdf, patch, post } from "../api/client";
 import type { Plan, PlanItem, Procedure } from "../api/types";
-import { Empty, Icon, Modal, catIcon, useToast } from "../components/kit";
+import { Empty, Icon, Modal, catName, useToast } from "../components/kit";
 import { ErrorText, Field, Loading, useLoad } from "../components/ui";
 
 const DAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
@@ -106,7 +106,7 @@ export default function PlanPage() {
 
       {!p && (
         <div className="panel">
-          <Empty icon="🗓️" title="Плану ще немає" text="Складемо його за типом і станом волосся. Потім будь-який крок можна змінити.">
+          <Empty title="Плану ще немає" text="Складемо його за типом і станом волосся. Потім будь-який крок можна змінити.">
             <button className="btn btn--primary" onClick={async () => { await post("/plan/generate"); await plan.reload(); }}>Скласти план</button>
           </Empty>
         </div>
@@ -134,15 +134,14 @@ export default function PlanPage() {
             })}
           </div>
 
-          <div className="panel">
+          <div className="panel" style={{ maxWidth: 820 }}>
             <h3 style={{ marginBottom: 6 }}>{["Понеділок", "Вівторок", "Середа", "Четвер", "П’ятниця", "Субота", "Неділя"][wd]}, {dateOf(wd).toLocaleDateString("uk-UA", { day: "numeric", month: "long" })}</h3>
             {dayItems.length === 0 && <p className="muted small">У цей день процедур немає.</p>}
             <div className="list">
               {dayItems.map((i) => (
                 <div key={i.id} className="row" style={{ cursor: "pointer", flexWrap: "nowrap" }} onClick={() => setEdit(toDraft(i))}>
-                  <span className="cat">{catIcon(i.category)}</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 600 }}>{i.procedure_name}</div>
+                    <div>{i.procedure_name} <span className="muted tiny">· {catName(i.category)}</span></div>
                     <div className="muted tiny">
                       {i.recurrence_label}{i.preferred_time ? `, о ${i.preferred_time.slice(0, 5)}` : ""}{i.product ? `, ${i.product}` : ""}
                     </div>

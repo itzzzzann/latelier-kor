@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 /* ---------------- іконки ---------------- */
 const PATHS: Record<string, string> = {
@@ -23,8 +23,23 @@ export function Icon({ name, size = 22 }: { name: keyof typeof PATHS | string; s
   );
 }
 
-const CAT_ICON: Record<string, string> = { WASH: "🫧", CONDITION: "🌿", MASK: "🍯", OIL: "💧", SCALP: "💆", PROTECT: "🛡️", TRIM: "✂️" };
-export const catIcon = (c: string) => CAT_ICON[c] ?? "✨";
+const CAT_NAME: Record<string, string> = { WASH: "миття", CONDITION: "догляд", MASK: "маска", OIL: "олія", SCALP: "шкіра голови", PROTECT: "захист", TRIM: "стрижка" };
+export const catName = (c: string) => CAT_NAME[c] ?? "";
+
+const SHORT: Record<string, string> = {
+  WASH: "Миття", CONDITIONER: "Кондиціонер", MASK_REPAIR: "Маска", MASK_MOIST: "Зволоження", OIL_ENDS: "Олія на кінчики",
+  OIL_PREWASH: "Олійне обгортання", SCALP_MASSAGE: "Масаж голови", SCALP_SERUM: "Сироватка", HEAT_PROTECT: "Термозахист",
+  SILK_SLEEP: "Шовк на ніч", CURL_CREAM: "Крем для кучерів", CLARIFY: "Очищення", TRIM: "Підрізання",
+};
+/** Коротка назва процедури для пігулки на фото. */
+export const shortName = (code: string, full: string) => SHORT[code] ?? (full.length > 18 ? full.split(" ")[0] : full);
+
+/** «2 травня 2027» без «р.» – щоб дата не розривалася. */
+export const longDate = (s?: string | null) => {
+  if (!s) return "—";
+  const d = new Date(s);
+  return `${d.toLocaleDateString("uk-UA", { day: "numeric", month: "long" })}\u00a0${d.getFullYear()}`;
+};
 
 /* ---------------- модальне вікно (на телефоні – шторка знизу) ---------------- */
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; wide?: boolean }) {
@@ -48,7 +63,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
       <div ref={ref} className={`modal ${wide ? "modal--wide" : ""}`} role="dialog" aria-modal="true">
         <div className="modal__head">
           <h3 style={{ fontSize: 22 }}>{title}</h3>
-          <button className="icon-btn modal__close" onClick={onClose} aria-label="Закрити" style={{ background: "var(--pearl)" }}>
+          <button className="icon-btn modal__close" onClick={onClose} aria-label="Закрити" >
             <Icon name="close" size={18} />
           </button>
         </div>
@@ -82,36 +97,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/* ---------------- конфеті ---------------- */
-const COLORS = ["#8e2f5e", "#cbb8f2", "#f2c14e", "#4f8a62", "#9b82d9"];
-export function Confetti({ run }: { run: number }) {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    if (!run) return;
-    setOn(true);
-    const t = setTimeout(() => setOn(false), 3200);
-    return () => clearTimeout(t);
-  }, [run]);
-  if (!on || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return null;
-  return (
-    <div className="confetti" aria-hidden>
-      {Array.from({ length: 70 }, (_, i) => (
-        <i
-          key={`${run}-${i}`}
-          style={{
-            left: `${(i * 37) % 100}%`,
-            background: COLORS[i % COLORS.length],
-            animationDuration: `${1.8 + ((i * 13) % 12) / 10}s`,
-            animationDelay: `${((i * 7) % 10) / 20}s`,
-            transform: `rotate(${i * 29}deg)`,
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-
-/* ---------------- пасмо: довжина як образ ---------------- */
+/* ---------------- зони довжини ---------------- */
 export const ZONES: [number, string][] = [
   [30, "плечі"],
   [45, "лопатки"],
@@ -138,86 +124,53 @@ export function nextZone(cm: number | null | undefined): [number, string] | null
   return ZONES.find(([v]) => v - 1 > cm) ?? null;
 }
 
-export function Strand({ current, target, height = 340 }: { current: number | null; target: number | null; height?: number }) {
-  const maxCm = Math.max(target ?? 0, current ?? 0, 40) + 8;
-  const W = 420;
-  const top = 14;
-  const s = (height - top - 10) / maxCm;
-  const Y = (cm: number) => top + cm * s;
-  const cx = 130;
-  const h = Math.min(s, 5.4); // горизонтальний масштаб силуету, щоб плечі вмістилися
-  const wave = (from: number, to: number) => {
-    let d = `M${cx},${Y(from)}`;
-    let y = Y(from);
-    let k = 0;
-    const end = Y(to);
-    while (y < end - 0.5) {
-      const ny = Math.min(end, y + 34);
-      const dx = k % 2 ? -9 : 9;
-      d += ` C${cx + dx},${y + (ny - y) / 3} ${cx + dx},${y + (2 * (ny - y)) / 3} ${cx},${ny}`;
-      y = ny;
-      k++;
-    }
-    return d;
-  };
-  const side = (k: 1 | -1) => {
-    const x = (cm: number) => cx + k * cm * h;
-    return `M${x(4)},${Y(20)} L${x(4.5)},${Y(25)} Q${x(6)},${Y(28)} ${x(17)},${Y(29.5)} Q${x(20)},${Y(31)} ${x(19.5)},${Y(40)} L${x(14)},${Y(64)} Q${x(13)},${Y(70)} ${x(16)},${Y(80)} L${x(16)},${Y(maxCm + 4)}`;
-  };
-  const cur = current ?? 0;
-  const near = (v: number) => target != null && Math.abs(v - target) < 3;
-  const zones = ZONES.filter(([v]) => v <= maxCm - 2);
-  const goalZone = target != null ? ZONES.find(([v]) => near(v)) : undefined;
-  const lx = 268;
+/** Гребінець – позначка «ти тут» на фото волосся. */
+export function Comb({ className, style }: { className?: string; style?: CSSProperties }) {
   return (
-    <svg viewBox={`0 0 ${W} ${height}`} role="img" aria-label={`Довжина ${cur} см${target ? `, ціль ${target} см` : ""}`} style={{ width: "100%", height: "auto", display: "block" }}>
+    <svg className={className} style={style} viewBox="0 0 400 74" aria-hidden>
       <defs>
-        <clipPath id="strand-clip"><rect x="0" y="0" width={W} height={height} rx="16" /></clipPath>
+        <linearGradient id="comb-g" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#3a2418" />
+          <stop offset="1" stopColor="#1e120b" />
+        </linearGradient>
       </defs>
-      <g clipPath="url(#strand-clip)">
-        {/* силует зі спини */}
-        <g fill="none" stroke="#ddd5ea" strokeWidth="2">
-          <ellipse cx={cx} cy={Y(10)} rx={8.5 * h} ry={10.5 * s} fill="#f6f4fa" />
-          <path d={side(-1)} />
-          <path d={side(1)} />
-        </g>
-        {/* зони */}
-        {zones.map(([v, n]) => {
-          const passed = cur >= v - 1;
-          return (
-            <g key={v}>
-              <line x1={cx + 12} x2={lx - 12} y1={Y(v)} y2={Y(v)} stroke={passed ? "#8e2f5e" : "#cbb8f2"} strokeOpacity={passed ? 0.5 : 0.8} strokeDasharray="3 5" />
-              <circle cx={lx - 6} cy={Y(v)} r="5" fill={passed ? "#8e2f5e" : "#fff"} stroke={passed ? "#8e2f5e" : "#cbb8f2"} strokeWidth="2" />
-              {!near(v) && (
-                <text x={lx + 6} y={Y(v) + 5} fontSize="14" fontWeight={passed ? 700 : 500} fill={passed ? "#261a33" : "#5c4f6b"} fontFamily="Manrope, sans-serif">{n}</text>
-              )}
-            </g>
-          );
-        })}
-        {target != null && (
-          <g>
-            <line x1={cx - 40} x2={W - 6} y1={Y(target)} y2={Y(target)} stroke="#8e2f5e" strokeWidth="1.5" />
-            <text x={lx + 6} y={Y(target) - 8} fontSize="14" fontWeight="700" fill="#8e2f5e" fontFamily="Manrope, sans-serif">
-              ціль · {String(target).replace(".", ",")} см
-            </text>
-            {goalZone && (
-              <text x={lx + 6} y={Y(target) + 18} fontSize="13" fill="#5c4f6b" fontFamily="Manrope, sans-serif">{toZone(goalZone[1])}</text>
-            )}
-          </g>
-        )}
-        {/* пасмо: залишок до цілі пунктиром, наявна довжина – суцільно, з анімацією росту */}
-        {target != null && target > cur && <path className="strand__ghost" d={wave(cur, target)} />}
-        {cur > 0 && <path className="strand__hair strand__grow" pathLength={1} strokeDasharray="1" style={{ ["--len" as string]: 1 }} d={wave(0, cur)} />}
-        {cur > 0 && (
-          <g>
-            <circle cx={cx} cy={Y(cur)} r="9" fill="#8e2f5e" />
-            <text x={cx - 18} y={Y(cur) + 5} textAnchor="end" fontSize="15" fontWeight="700" fill="#261a33" fontFamily="Unbounded, sans-serif">
-              {String(Math.round(cur * 10) / 10).replace(".", ",")}
-            </text>
-          </g>
-        )}
-      </g>
+      <path d="M8 6 H392 a6 6 0 0 1 6 6 V30 H2 V12 a6 6 0 0 1 6 -6 Z" fill="url(#comb-g)" />
+      {Array.from({ length: 38 }, (_, i) => {
+        const x = 8 + i * 10.2;
+        const long = i > 4 && i < 33;
+        return <rect key={i} x={x} y={29} width={6.2} height={long ? 42 : 30} rx={2.5} fill="url(#comb-g)" />;
+      })}
+      <text x="200" y="23" textAnchor="middle" fontSize="12" fill="#c9ab83" fontFamily="Onest, sans-serif" letterSpacing="1.5">l’atelier kor</text>
     </svg>
+  );
+}
+
+const HAIR_END = 0.8; // частка висоти фото, де закінчуються кінчики
+
+/** Фото волосся як шкала довжини: кінчики на фото = ціль, гребінець = поточна довжина,
+    нижче гребінця – притінена частина, яка ще відросте. */
+export function HairPhoto({
+  current, target, children, caption, src = "/img/hair-back.jpg", style,
+}: { current: number | null; target: number | null; children?: ReactNode; caption?: ReactNode; src?: string; style?: CSSProperties }) {
+  const goal = target ?? (current != null ? current + 10 : 45);
+  const frac = current != null ? Math.min(1, Math.max(0.05, current / goal)) * HAIR_END : null;
+  const z = ZONES.filter(([v]) => v < goal - 2 && v > (current ?? 0) + 1).slice(-1)[0];
+  return (
+    <div className="hair" style={style} role="img" aria-label={current != null ? `Зараз ${current} см, ціль ${goal} см` : "Фото волосся"}>
+      <img src={src} alt="" />
+      {frac != null && <div className="hair__veil" style={{ top: `${frac * 100}%` }} />}
+      {z && (
+        <>
+          <div className="hair__line" style={{ top: `${(z[0] / goal) * HAIR_END * 100}%` }} />
+          <span className="hair__label" style={{ top: `${(z[0] / goal) * HAIR_END * 100}%` }}>{toZone(z[1])}</span>
+        </>
+      )}
+      <div className="hair__line" style={{ top: `${HAIR_END * 100}%`, borderTopStyle: "solid" }} />
+      <span className="hair__label" style={{ top: `${HAIR_END * 100}%` }}>ціль · {String(goal).replace(".", ",")} см</span>
+      {frac != null && <Comb className="hair__comb" style={{ top: `${frac * 100}%` }} />}
+      {children && <div className="hair__pills">{children}</div>}
+      {caption && <div className="hair__caption">{caption}</div>}
+    </div>
   );
 }
 
@@ -320,12 +273,11 @@ export function BeforeAfter({ before, after, labels }: { before: ReactNode; afte
 }
 
 /* ---------------- порожній стан ---------------- */
-export function Empty({ icon, title, text, children }: { icon: string; title: string; text?: ReactNode; children?: ReactNode }) {
+export function Empty({ title, text, children }: { icon?: string; title: string; text?: ReactNode; children?: ReactNode }) {
   return (
     <div className="empty">
-      <div className="cat">{icon}</div>
       <h3>{title}</h3>
-      {text && <p className="muted small" style={{ margin: "6px auto 16px", maxWidth: 42 + "ch" }}>{text}</p>}
+      {text && <p className="muted" style={{ marginBottom: 20 }}>{text}</p>}
       {children}
     </div>
   );

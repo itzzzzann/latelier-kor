@@ -1,42 +1,39 @@
-/* L’Atelier Kor – дизайн-система «Пасмо».
-   Головний образ – пасмо волосся, що росте від маківки до цілі.
-   Палітра холодна й ніжна (перлина, бузок), дія – ягідна, свято – медова. */
+/* L’Atelier Kor – дизайн-система «Замша».
+   Тепла фотографія волосся як головна поверхня, тонкі контурні «пігулки»,
+   легкий гротеск, багато повітря. Ніяких карток-коробок: розділи тримаються
+   на відступах і тонких лініях. */
 :root {
-  --ink: #261a33;          /* текст, темні поверхні */
-  --ink-2: #5c4f6b;        /* другорядний текст */
-  --pearl: #f6f4fa;        /* тло */
-  --paper: #ffffff;        /* поверхні */
-  --mist: #ece7f6;         /* м’які поверхні, доріжки */
-  --lilac: #cbb8f2;        /* підсвітка, фокус, пасмо */
-  --lilac-deep: #9b82d9;
-  --berry: #8e2f5e;        /* головна дія */
-  --berry-deep: #6f2149;
-  --honey: #f2c14e;        /* серія днів, святкування */
-  --moss: #4f8a62;         /* виконано */
-  --danger: #b3263e;
+  --linen: #efe8de;        /* тло */
+  --paper: #f7f3ed;        /* підняті поверхні: модальні вікна, поля */
+  --ink: #2b1e16;          /* текст */
+  --ink-2: #6e5a4b;        /* другорядний текст */
+  --suede: #5c3d29;        /* замша: темні поверхні, головні дії */
+  --suede-deep: #3a271b;
+  --camel: #a8835f;        /* акценти, активні лінії */
+  --honey: #d9b88b;        /* відблиск волосся, позначки */
+  --cream: #f6efe4;        /* текст і контури поверх фото */
+  --ok: #5f7a4e;           /* виконано */
+  --danger: #a3382c;
+  --line: rgba(43, 30, 22, 0.16);
+  --line-strong: rgba(43, 30, 22, 0.42);
 
-  --font-display: "Unbounded", "Manrope", system-ui, sans-serif;
-  --font-body: "Manrope", system-ui, sans-serif;
+  --font: "Onest", "Helvetica Neue", Arial, sans-serif;
 
-  --r-s: 10px;   /* поля, чипи */
-  --r-m: 18px;   /* картки */
-  --r-l: 28px;   /* головні панелі, модальні вікна */
+  --r-photo: 28px;
   --r-pill: 999px;
-
-  --shadow-pop: 0 18px 50px -18px rgba(38, 26, 51, 0.35);
-  --ring: 0 0 0 3px rgba(155, 130, 217, 0.45);
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 * { box-sizing: border-box; }
 
 html, body {
   margin: 0;
-  background: var(--pearl);
+  background: var(--linen);
   color: var(--ink);
-  font-family: var(--font-body);
+  font-family: var(--font);
+  font-weight: 400;
   font-size: 16px;
-  line-height: 1.55;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
 

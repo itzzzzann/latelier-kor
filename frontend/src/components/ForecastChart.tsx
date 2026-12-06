@@ -39,7 +39,7 @@ export default function ForecastChart({ f, height = 280 }: { f: Forecast; height
     <svg className="chart" viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Графік прогнозу довжини">
       {ticks.map((t) => (
         <g key={t}>
-          <line x1={pad.l} x2={W - pad.r} y1={Y(t)} y2={Y(t)} stroke="#CBB8F2" strokeOpacity="0.35" />
+          <line x1={pad.l} x2={W - pad.r} y1={Y(t)} y2={Y(t)} stroke="#D9B88B" strokeOpacity="0.35" />
           <text x={4} y={Y(t) + 4}>{Math.round(t)}</text>
         </g>
       ))}
@@ -48,21 +48,21 @@ export default function ForecastChart({ f, height = 280 }: { f: Forecast; height
           {new Date(d).toLocaleDateString("uk-UA", { month: "short", year: "2-digit" })}
         </text>
       ))}
-      {band && <path d={band} fill="#CBB8F2" fillOpacity="0.45" />}
+      {band && <path d={band} fill="#D9B88B" fillOpacity="0.45" />}
       {f.points.length > 1 && (
-        <path d={line(f.points.map((p) => ({ d: +new Date(p.day), v: p.length_cm })))} fill="none" stroke="#8E2F5E" strokeDasharray="5 4" strokeWidth="1.5" />
+        <path d={line(f.points.map((p) => ({ d: +new Date(p.day), v: p.length_cm })))} fill="none" stroke="#A8835F" strokeDasharray="5 4" strokeWidth="1.5" />
       )}
       {f.target_length_cm && (
         <g>
-          <line x1={pad.l} x2={W - pad.r} y1={Y(f.target_length_cm)} y2={Y(f.target_length_cm)} stroke="#8E2F5E" strokeOpacity="0.5" />
+          <line x1={pad.l} x2={W - pad.r} y1={Y(f.target_length_cm)} y2={Y(f.target_length_cm)} stroke="#A8835F" strokeOpacity="0.5" />
           <text x={W - pad.r} y={Y(f.target_length_cm) - 6} textAnchor="end">ціль {f.target_length_cm} см</text>
         </g>
       )}
-      <path d={line(f.actual.map((a) => ({ d: +new Date(a.day), v: a.length_cm })))} fill="none" stroke="#261A33" strokeWidth="2" />
+      <path d={line(f.actual.map((a) => ({ d: +new Date(a.day), v: a.length_cm })))} fill="none" stroke="#5C3D29" strokeWidth="2" />
       {f.actual.map((a) => (
-        <circle key={a.day} cx={X(+new Date(a.day))} cy={Y(a.length_cm)} r="4.5" fill="#261A33" />
+        <circle key={a.day} cx={X(+new Date(a.day))} cy={Y(a.length_cm)} r="4.5" fill="#5C3D29" />
       ))}
-      {f.goal_date && f.target_length_cm && <circle cx={X(+new Date(f.goal_date))} cy={Y(f.target_length_cm)} r="6" fill="none" stroke="#261A33" strokeWidth="2" />}
+      {f.goal_date && f.target_length_cm && <circle cx={X(+new Date(f.goal_date))} cy={Y(f.target_length_cm)} r="6" fill="none" stroke="#5C3D29" strokeWidth="2" />}
     </svg>
   );
 }
