@@ -122,7 +122,7 @@ export default function Today() {
         </div>
         <div className="panel" data-tour="rings" style={{ display: "flex", flexDirection: "column", gap: 28 }}>
           <div className="rings-panel">
-            <div style={{ width: "100%", maxWidth: 240 }}>
+            <div style={{ width: "100%", maxWidth: 200 }}>
               <Rings
                 rings={[
                   { key: "today", label: "Кроки сьогодні", value: t && t.planned_count ? t.done_count / t.planned_count : null, color: RC.today },
