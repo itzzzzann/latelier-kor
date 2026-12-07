@@ -13,7 +13,7 @@ const NAV: [string, string, string][] = [
 ];
 
 const TOUR: TourStep[] = [
-  { target: "[data-tour=strand]", title: "Твоя довжина", text: "Пасмо показує, скільки вже відросло і скільки лишилося до цілі. Після кожного виміру воно оновлюється." },
+  { target: "[data-tour=rings]", title: "Три кільця", text: "Синє – кроки на сьогодні, жовте – регулярність за два тижні, рожеве – стан волосся за фото. Мета – замкнути всі три." },
   { target: "[data-tour=steps]", title: "Кроки на сьогодні", text: "Торкнися кружечка, коли зробиш процедуру. Один дотик, без зайвих полів." },
   { target: "[data-tour=nav-progress]", title: "Прогрес", text: "Раз на два тижні – фото й вимір. Тут же прогноз дати і поради." },
   { target: "[data-tour=bell]", title: "Нагадування", text: "Сюди приходять нагадування про процедури й чекіни." },
@@ -102,10 +102,9 @@ export default function Shell() {
             <NavLink to="/admin"><Icon name="admin" /> Адмін</NavLink>
           )}
         </nav>
-        <div className="side__foot muted small">{me?.display_name || me?.email}</div>
+        <div className="side__foot"><span className="who">{me?.display_name || me?.email}</span><Bell /></div>
       </aside>
       <main className="main">
-        <div className="topbar"><Bell /></div>
         <Outlet />
       </main>
       {me?.role !== "ADMIN" && loc.pathname === "/today" && <Tour steps={TOUR} storageKey={`lk_tour_${me?.user_id}`} />}

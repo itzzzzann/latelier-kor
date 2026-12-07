@@ -94,7 +94,6 @@ export default function CheckInPage() {
     return (
       <div className="panel celebrate" style={{ maxWidth: 560, margin: "24px auto" }}>
         <Confetti run={party} />
-        <div className="cat" style={{ margin: "0 auto 16px", width: 64, height: 64, fontSize: 32 }}>{crossed ? "🎉" : "🌱"}</div>
         <h2>{crossed ? `Тепер ${toZone(z!)}!` : "Чекін збережено"}</h2>
         <div className="big-left" style={{ margin: "18px 0 6px" }}>{fmtNum(cur)}<span style={{ fontSize: "0.4em" }}> см</span></div>
         {diff != null && (
