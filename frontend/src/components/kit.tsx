@@ -14,6 +14,13 @@ const PATHS: Record<string, string> = {
   admin: "M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6l8-3z",
   spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z",
   strand: "M12 2c-4 4 4 8 0 12s4 8 0 8",
+  WASH: "M12 3c3 4 5 6.5 5 9a5 5 0 01-10 0c0-2.5 2-5 5-9z",
+  CONDITION: "M5 19c0-8 5-13 14-14-1 9-6 14-14 14zM5 19l7-7",
+  MASK: "M6 9h12v10a1 1 0 01-1 1H7a1 1 0 01-1-1V9zM5 6h14v3H5z",
+  OIL: "M12 4c2.5 3.5 4 5.5 4 7.5a4 4 0 01-8 0C8 9.5 9.5 7.5 12 4zM10 12a2 2 0 002 2",
+  SCALP: "M4 14a8 8 0 0116 0M7 14v4M10 14v5M14 14v5M17 14v4",
+  PROTECT: "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z",
+  TRIM: "M6 8a3 3 0 100-6 3 3 0 000 6zM6 22a3 3 0 100-6 3 3 0 000 6zM8.5 6.5L20 18M8.5 17.5L20 6",
 };
 export function Icon({ name, size = 22 }: { name: keyof typeof PATHS | string; size?: number }) {
   return (
@@ -23,8 +30,8 @@ export function Icon({ name, size = 22 }: { name: keyof typeof PATHS | string; s
   );
 }
 
-const CAT_ICON: Record<string, string> = { WASH: "🫧", CONDITION: "🌿", MASK: "🍯", OIL: "💧", SCALP: "💆", PROTECT: "🛡️", TRIM: "✂️" };
-export const catIcon = (c: string) => CAT_ICON[c] ?? "✨";
+/** Лінійна іконка категорії процедури. */
+export const catIcon = (c: string) => <Icon name={PATHS[c] ? c : "spark"} size={18} />;
 
 /* ---------------- модальне вікно (на телефоні – шторка знизу) ---------------- */
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; wide?: boolean }) {
@@ -83,7 +90,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 /* ---------------- конфеті ---------------- */
-const COLORS = ["#8e2f5e", "#cbb8f2", "#f2c14e", "#4f8a62", "#9b82d9"];
+const COLORS = ["#e5486f", "#f2a33a", "#3c8fd9", "#1d1d1b"];
 export function Confetti({ run }: { run: number }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -138,85 +145,88 @@ export function nextZone(cm: number | null | undefined): [number, string] | null
   return ZONES.find(([v]) => v - 1 > cm) ?? null;
 }
 
+/** Лінійка довжини: заповнено до поточної довжини, далі – до цілі, збоку зони. */
 export function Strand({ current, target, height = 340 }: { current: number | null; target: number | null; height?: number }) {
-  const maxCm = Math.max(target ?? 0, current ?? 0, 40) + 8;
-  const W = 420;
-  const top = 14;
-  const s = (height - top - 10) / maxCm;
+  const maxCm = Math.ceil((Math.max(target ?? 0, current ?? 0, 40) + 6) / 5) * 5;
+  const W = 300;
+  const top = 10;
+  const s = (height - top - 14) / maxCm;
   const Y = (cm: number) => top + cm * s;
-  const cx = 130;
-  const h = Math.min(s, 5.4); // горизонтальний масштаб силуету, щоб плечі вмістилися
-  const wave = (from: number, to: number) => {
-    let d = `M${cx},${Y(from)}`;
-    let y = Y(from);
-    let k = 0;
-    const end = Y(to);
-    while (y < end - 0.5) {
-      const ny = Math.min(end, y + 34);
-      const dx = k % 2 ? -9 : 9;
-      d += ` C${cx + dx},${y + (ny - y) / 3} ${cx + dx},${y + (2 * (ny - y)) / 3} ${cx},${ny}`;
-      y = ny;
-      k++;
-    }
-    return d;
-  };
-  const side = (k: 1 | -1) => {
-    const x = (cm: number) => cx + k * cm * h;
-    return `M${x(4)},${Y(20)} L${x(4.5)},${Y(25)} Q${x(6)},${Y(28)} ${x(17)},${Y(29.5)} Q${x(20)},${Y(31)} ${x(19.5)},${Y(40)} L${x(14)},${Y(64)} Q${x(13)},${Y(70)} ${x(16)},${Y(80)} L${x(16)},${Y(maxCm + 4)}`;
-  };
+  const bx = 86; // вісь лінійки
   const cur = current ?? 0;
-  const near = (v: number) => target != null && Math.abs(v - target) < 3;
-  const zones = ZONES.filter(([v]) => v <= maxCm - 2);
-  const goalZone = target != null ? ZONES.find(([v]) => near(v)) : undefined;
-  const lx = 268;
+  const near = (v: number) => target != null && Math.abs(v - target) < 3.5;
+  const nearCur = (v: number) => cur > 0 && Math.abs(v - cur) < 3.5;
+  const f = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
   return (
-    <svg viewBox={`0 0 ${W} ${height}`} role="img" aria-label={`Довжина ${cur} см${target ? `, ціль ${target} см` : ""}`} style={{ width: "100%", height: "auto", display: "block" }}>
-      <defs>
-        <clipPath id="strand-clip"><rect x="0" y="0" width={W} height={height} rx="16" /></clipPath>
-      </defs>
-      <g clipPath="url(#strand-clip)">
-        {/* силует зі спини */}
-        <g fill="none" stroke="#ddd5ea" strokeWidth="2">
-          <ellipse cx={cx} cy={Y(10)} rx={8.5 * h} ry={10.5 * s} fill="#f6f4fa" />
-          <path d={side(-1)} />
-          <path d={side(1)} />
+    <svg className="ruler" viewBox={`0 0 ${W} ${height}`} role="img" aria-label={`Довжина ${f(cur)} см${target ? `, ціль ${f(target)} см` : ""}`}>
+      {Array.from({ length: maxCm + 1 }, (_, cm) => {
+        const major = cm % 5 === 0;
+        return (
+          <g key={cm}>
+            <line x1={bx - (major ? 14 : 7)} x2={bx - 2} y1={Y(cm)} y2={Y(cm)} stroke={major ? "#a29d95" : "#d5d1ca"} strokeWidth="1" />
+            {major && cm % 10 === 0 && <text x={bx - 20} y={Y(cm) + 4} textAnchor="end">{cm}</text>}
+          </g>
+        );
+      })}
+      <rect x={bx} y={Y(0)} width="8" height={Y(maxCm) - Y(0)} rx="4" fill="#ecebe7" />
+      {target != null && target > cur && (
+        <rect x={bx} y={Y(cur)} width="8" height={Y(target) - Y(cur)} fill="none" stroke="#1d1d1b" strokeWidth="1" strokeDasharray="2 3" rx="4" />
+      )}
+      {cur > 0 && <rect className="ruler__fill" x={bx} y={Y(0)} width="8" height={Y(cur) - Y(0)} rx="4" fill="#1d1d1b" />}
+      {ZONES.filter(([v]) => v <= maxCm).map(([v, n]) => {
+        const passed = cur >= v - 1;
+        if (near(v) || nearCur(v)) return null;
+        return (
+          <g key={v}>
+            <line x1={bx + 14} x2={bx + 26} y1={Y(v)} y2={Y(v)} stroke={passed ? "#1d1d1b" : "#d5d1ca"} />
+            <text x={bx + 32} y={Y(v) + 4} style={{ fill: passed ? "#1d1d1b" : undefined }}>{n}</text>
+          </g>
+        );
+      })}
+      {target != null && (
+        <g>
+          <line x1={bx - 2} x2={bx + 26} y1={Y(target)} y2={Y(target)} stroke="#1d1d1b" strokeWidth="1.5" />
+          <text x={bx + 32} y={Y(target) + 4} style={{ fill: "#1d1d1b", fontWeight: 500 }}>ціль {f(target)} см</text>
         </g>
-        {/* зони */}
-        {zones.map(([v, n]) => {
-          const passed = cur >= v - 1;
-          return (
-            <g key={v}>
-              <line x1={cx + 12} x2={lx - 12} y1={Y(v)} y2={Y(v)} stroke={passed ? "#8e2f5e" : "#cbb8f2"} strokeOpacity={passed ? 0.5 : 0.8} strokeDasharray="3 5" />
-              <circle cx={lx - 6} cy={Y(v)} r="5" fill={passed ? "#8e2f5e" : "#fff"} stroke={passed ? "#8e2f5e" : "#cbb8f2"} strokeWidth="2" />
-              {!near(v) && (
-                <text x={lx + 6} y={Y(v) + 5} fontSize="14" fontWeight={passed ? 700 : 500} fill={passed ? "#261a33" : "#5c4f6b"} fontFamily="Manrope, sans-serif">{n}</text>
-              )}
-            </g>
-          );
-        })}
-        {target != null && (
-          <g>
-            <line x1={cx - 40} x2={W - 6} y1={Y(target)} y2={Y(target)} stroke="#8e2f5e" strokeWidth="1.5" />
-            <text x={lx + 6} y={Y(target) - 8} fontSize="14" fontWeight="700" fill="#8e2f5e" fontFamily="Manrope, sans-serif">
-              ціль · {String(target).replace(".", ",")} см
-            </text>
-            {goalZone && (
-              <text x={lx + 6} y={Y(target) + 18} fontSize="13" fill="#5c4f6b" fontFamily="Manrope, sans-serif">{toZone(goalZone[1])}</text>
+      )}
+      {cur > 0 && (
+        <g>
+          <circle cx={bx + 4} cy={Y(cur)} r="7" fill="#fff" stroke="#1d1d1b" strokeWidth="2" />
+          <text x={bx + 32} y={Y(cur) + 5} style={{ fill: "#1d1d1b", fontSize: 15, fontWeight: 500 }}>{f(cur)} см</text>
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/* ---------------- кільця стану (як «Активність» у годиннику) ---------------- */
+export interface RingValue { key: string; label: string; value: number | null; color: string }
+/** Концентричні кільця, value – частка 0..1 (null – ще немає даних, лише доріжка). */
+export function Rings({ rings, size = 220, stroke, gap, animate = true }: { rings: RingValue[]; size?: number; stroke?: number; gap?: number; animate?: boolean }) {
+  const w = stroke ?? size * 0.1;
+  const g = gap ?? Math.max(1.5, w * 0.16);
+  const c = size / 2;
+  return (
+    <svg className="rings" viewBox={`0 0 ${size} ${size}`} role="img" aria-label={rings.map((r) => `${r.label}: ${r.value == null ? "немає даних" : Math.round(r.value * 100) + "%"}`).join(", ")}>
+      {rings.map((r, i) => {
+        const rad = c - w / 2 - i * (w + g);
+        if (rad <= w / 2) return null;
+        const full = 2 * Math.PI * rad;
+        const v = Math.max(0, Math.min(1, r.value ?? 0));
+        return (
+          <g key={r.key} transform={`rotate(-90 ${c} ${c})`}>
+            <circle className="rings__track" cx={c} cy={c} r={rad} stroke={r.color} strokeWidth={w} />
+            {v > 0 && (
+              <circle
+                className={`rings__arc ${animate ? "rings__arc--grow" : ""}`}
+                cx={c} cy={c} r={rad} stroke={r.color} strokeWidth={w}
+                strokeDasharray={full} strokeDashoffset={full * (1 - Math.max(v, 0.005))}
+                style={{ ["--full" as string]: full, animationDelay: `${0.15 + i * 0.12}s` }}
+              />
             )}
           </g>
-        )}
-        {/* пасмо: залишок до цілі пунктиром, наявна довжина – суцільно, з анімацією росту */}
-        {target != null && target > cur && <path className="strand__ghost" d={wave(cur, target)} />}
-        {cur > 0 && <path className="strand__hair strand__grow" pathLength={1} strokeDasharray="1" style={{ ["--len" as string]: 1 }} d={wave(0, cur)} />}
-        {cur > 0 && (
-          <g>
-            <circle cx={cx} cy={Y(cur)} r="9" fill="#8e2f5e" />
-            <text x={cx - 18} y={Y(cur) + 5} textAnchor="end" fontSize="15" fontWeight="700" fill="#261a33" fontFamily="Unbounded, sans-serif">
-              {String(Math.round(cur * 10) / 10).replace(".", ",")}
-            </text>
-          </g>
-        )}
-      </g>
+        );
+      })}
     </svg>
   );
 }
@@ -320,10 +330,9 @@ export function BeforeAfter({ before, after, labels }: { before: ReactNode; afte
 }
 
 /* ---------------- порожній стан ---------------- */
-export function Empty({ icon, title, text, children }: { icon: string; title: string; text?: ReactNode; children?: ReactNode }) {
+export function Empty({ title, text, children }: { icon?: string; title: string; text?: ReactNode; children?: ReactNode }) {
   return (
     <div className="empty">
-      <div className="cat">{icon}</div>
       <h3>{title}</h3>
       {text && <p className="muted small" style={{ margin: "6px auto 16px", maxWidth: 42 + "ch" }}>{text}</p>}
       {children}

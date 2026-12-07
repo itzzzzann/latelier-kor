@@ -2,18 +2,25 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { post } from "../api/client";
 import { useAuth } from "../auth";
-import { Icon, Strand } from "../components/kit";
+import { Rings } from "../components/kit";
 import { ErrorText, Field } from "../components/ui";
 
 function AuthLayout({ title, accent, children }: { title: string; accent: string; children: ReactNode }) {
   return (
     <div className="auth">
       <div className="auth__art">
-        <Link to="/" className="brand"><Icon name="strand" size={26} /> L’Atelier Kor</Link>
-        <div style={{ maxWidth: 360 }}>
-          <Strand current={38} target={52} height={300} />
+        <Link to="/" className="brand">L’Atelier Kor</Link>
+        <div style={{ maxWidth: 300, width: "100%", margin: "0 auto" }}>
+          <Rings
+            size={300}
+            rings={[
+              { key: "today", label: "Кроки сьогодні", value: 0.75, color: "var(--ring-today)" },
+              { key: "care", label: "Регулярність", value: 0.86, color: "var(--ring-care)" },
+              { key: "condition", label: "Стан волосся", value: 0.64, color: "var(--ring-condition)" },
+            ]}
+          />
         </div>
-        <p style={{ maxWidth: 340, color: "rgba(246,244,250,.75)" }}>План догляду, щоденник і прогноз: коли волосся досягне потрібної довжини.</p>
+        <p className="muted" style={{ maxWidth: 340 }}>План догляду, щоденник і прогноз: коли волосся досягне потрібної довжини.</p>
       </div>
       <div className="auth__form">
         <h2 style={{ marginBottom: 28 }}>{title} {accent}</h2>
