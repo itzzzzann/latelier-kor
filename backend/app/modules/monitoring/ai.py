@@ -2,6 +2,8 @@
 
 Модель отримує фото попереднього й поточного чекінів і повертає JSON з балами
 1–5 для густоти, кінчиків, блиску й гладкості та коротким коментарем.
+Дипломна: додано пушистість і жирність (за ознаками WO 2022/109096 A1 – frizz, oiliness);
+ці два бали необов’язкові, щоб старі відповіді лишалися валідними.
 Оцінювати довжину й ставити діагнози моделі заборонено.
 
 Підтримувані постачальники (AI_PROVIDER):
@@ -25,10 +27,13 @@ from app.core.config import get_settings
 PROMPT = (
     "Ти – асистент із догляду за волоссям. Порівняй фото волосся (попередній і поточний чекін). "
     "Оціни за шкалою 1–5 (5 – найкраще): density (густота), split_ends (стан кінчиків), shine (блиск), "
-    "smoothness (гладкість). НЕ оцінюй довжину і НЕ став медичних діагнозів. "
-    'Відповідай лише JSON: {"density":n,"split_ends":n,"shine":n,"smoothness":n,"comment":"до 200 символів українською"}'
+    "smoothness (гладкість), frizz (пушистість: 5 – волосся лежить гладко, 1 – сильно пушиться), "
+    "oiliness (жирність: 5 – чисте й легке, 1 – жирне біля коренів). НЕ оцінюй довжину і НЕ став медичних діагнозів. "
+    'Відповідай лише JSON: {"density":n,"split_ends":n,"shine":n,"smoothness":n,"frizz":n,"oiliness":n,'
+    '"comment":"до 200 символів українською"}'
 )
 KEYS = ("density", "split_ends", "shine", "smoothness")
+OPTIONAL_KEYS = ("frizz", "oiliness")
 
 
 class AIUnavailable(Exception):
@@ -46,6 +51,11 @@ def _validate(d: dict) -> dict:
         if not 1 <= v <= 5:
             raise ValueError(k)
         out[k] = v
+    for k in OPTIONAL_KEYS:
+        if d.get(k) is not None:
+            v = int(d[k])
+            if 1 <= v <= 5:
+                out[k] = v
     out["comment"] = str(d.get("comment", ""))[:300]
     return out
 
@@ -139,6 +149,8 @@ class DemoAIClient:
             "split_ends": band(float(np.mean(sharp)), 100, 1500),
             "shine": band(float(np.mean(bright)), 60, 190),
             "smoothness": band(float(np.mean(sharp)), 1500, 100),
+            "frizz": band(float(np.mean(sharp)), 2500, 200),
+            "oiliness": band(float(np.mean(bright)), 200, 80),
             "comment": "Демонстраційна оцінка (ШІ-сервіс не налаштовано).",
         }
 

@@ -5,6 +5,7 @@ import type { CheckIn } from "../api/types";
 import { useAuth } from "../auth";
 import AuthImage from "../components/AuthImage";
 import { Confetti, Empty, Icon, toZone, useToast, zoneOf } from "../components/kit";
+import Camera from "../components/Camera";
 import MeasureTool, { type Calibration } from "../components/MeasureTool";
 import { Field, Loading, fmtNum, useLoad } from "../components/ui";
 
@@ -14,7 +15,10 @@ const ANGLES: [Angle, string, string, string][] = [
   ["SIDE", "Збоку", "Профіль, волосся спадає на плече.", "M46 18a14 16 0 100 32 12 16 0 100-32M30 96c2-18 8-28 20-30M56 46c8 14 10 30 6 48"],
   ["ENDS", "Кінчики", "Крупним планом, на світлому тлі.", "M30 10c4 30-2 50 4 84M50 10c-4 30 4 50 0 84M70 10c4 30-6 50-2 84"],
 ];
-const SCORES: [string, string][] = [["density", "Густота"], ["split_ends", "Кінчики"], ["shine", "Блиск"], ["smoothness", "Гладкість"]];
+const SCORES: [string, string][] = [
+  ["density", "Густота"], ["split_ends", "Кінчики"], ["shine", "Блиск"], ["smoothness", "Гладкість"],
+  ["frizz", "Без пушистості"], ["oiliness", "Свіжість коренів"],
+];
 
 /** Чекін у 4 кроки: фото, оцінка, довжина, результат. */
 export default function CheckInPage() {
@@ -31,6 +35,7 @@ export default function CheckInPage() {
   const [calib, setCalib] = useState<{ c: Calibration | null; cm: number | null }>({ c: null, cm: null });
   const [result, setResult] = useState<{ cur: CheckIn; prev: number | null } | null>(null);
   const [party, setParty] = useState(0);
+  const [cam, setCam] = useState<Angle | null>(null);
 
   const done = list.data?.filter((c) => c.status === "DONE") ?? [];
   const draft = list.data?.find((c) => (id ? c.id === id : c.status !== "DONE")) ?? null;
@@ -59,7 +64,11 @@ export default function CheckInPage() {
     fd.append("angle", angle);
     fd.append("file", file);
     const r = await run(`up-${angle}`, () => post<CheckIn>(`/checkins/${open.id}/photos`, fd));
-    if (r) { setCi(r); toast("Фото підходить"); }
+    if (r) {
+      setCi(r);
+      const faces = r.photos.find((p) => p.angle === angle)?.meta?.faces ?? 0;
+      toast(faces > 0 ? "Фото підходить. Обличчя розмито для приватності" : "Фото підходить");
+    }
   }
 
   async function save() {
@@ -137,8 +146,8 @@ export default function CheckInPage() {
             {ANGLES.map(([a, label, hint, guide]) => {
               const ph = open.photos.find((p) => p.angle === a);
               return (
-                <label key={a} style={{ cursor: "pointer" }}>
-                  <div className="photo-slot">
+                <div key={a}>
+                  <div className="photo-slot" role="button" tabIndex={0} onClick={() => setCam(a)} onKeyDown={(e) => e.key === "Enter" && setCam(a)}>
                     {ph ? <AuthImage path={`/checkins/${open.id}/photos/${ph.id}`} alt={label} /> : (
                       <svg className="photo-slot__guide" viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d={guide} /></svg>
                     )}
@@ -147,8 +156,14 @@ export default function CheckInPage() {
                   </div>
                   <div style={{ marginTop: 8 }}><b>{label}</b></div>
                   <div className="muted tiny">{hint}</div>
-                  <input type="file" accept="image/jpeg,image/png" capture="environment" hidden onChange={(e) => e.target.files?.[0] && upload(a, e.target.files[0])} />
-                </label>
+                  <div className="row" style={{ marginTop: 8 }}>
+                    <button className="btn btn--sm" onClick={() => setCam(a)}><Icon name="camera" size={16} /> Зняти</button>
+                    <label className="btn btn--sm btn--ghost">
+                      З галереї
+                      <input type="file" accept="image/jpeg,image/png" hidden onChange={(e) => e.target.files?.[0] && upload(a, e.target.files[0])} />
+                    </label>
+                  </div>
+                </div>
               );
             })}
           </div>
@@ -163,8 +178,8 @@ export default function CheckInPage() {
         <div className="stack">
           {open.ai_result ? (
             <div className="panel">
-              <div className="grid grid-4">
-                {SCORES.map(([k, l]) => {
+              <div className="grid grid-3">
+                {SCORES.filter(([k]) => (open.ai_result as unknown as Record<string, number>)[k] != null).map(([k, l]) => {
                   const v = (open.ai_result as unknown as Record<string, number>)[k];
                   return (
                     <div key={k}>
@@ -181,7 +196,7 @@ export default function CheckInPage() {
             </div>
           ) : (
             <div className="panel">
-              <p className="muted" style={{ marginBottom: 16 }}>Модель оцінить густоту, кінчики, блиск і гладкість та порівняє з минулим чекіном. Довжину вона не міряє і діагнозів не ставить.</p>
+              <p className="muted" style={{ marginBottom: 16 }}>Модель оцінить густоту, кінчики, блиск, гладкість, пушистість і жирність та порівняє з минулим чекіном. Довжину вона не міряє і діагнозів не ставить.</p>
               <div className="row">
                 <button className="btn btn--primary" disabled={busy === "ai"} onClick={async () => { const r = await run("ai", () => post<CheckIn>(`/checkins/${open.id}/analyze`)); if (r) setCi(r); }}>
                   <Icon name="spark" size={18} /> {busy === "ai" ? "Дивимося на фото…" : open.ai_attempts ? `Спробувати ще раз (${open.ai_attempts + 1} з 3)` : "Оцінити фото"}
@@ -226,6 +241,14 @@ export default function CheckInPage() {
             <button className="btn btn--primary" disabled={!lengthOk || busy === "save"} onClick={save}>Зберегти чекін</button>
           </div>
         </div>
+      )}
+      {cam && (
+        <Camera
+          angle={cam}
+          open={!!cam}
+          onClose={() => setCam(null)}
+          onShot={(f) => { const a = cam; setCam(null); void upload(a, f); }}
+        />
       )}
     </div>
   );

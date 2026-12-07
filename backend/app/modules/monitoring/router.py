@@ -35,6 +35,7 @@ class PhotoOut(BaseModel):
     height: int
     sharpness: float
     brightness: float
+    meta: dict | None = None
 
 
 class MeasurementOut(BaseModel):
@@ -44,6 +45,8 @@ class MeasurementOut(BaseModel):
     split_ends_score: int | None
     shine_score: int | None
     smoothness_score: int | None
+    frizz_score: int | None = None
+    oiliness_score: int | None = None
     source: str
 
 
@@ -64,10 +67,11 @@ def ci_out(c: CheckIn) -> CheckInOut:
         id=c.id, status=c.status.value, created_at=c.created_at, completed_at=c.completed_at,
         ai_attempts=c.ai_attempts, ai_result=c.ai_result,
         photos=[PhotoOut(id=p.id, angle=p.angle.value, width=p.width, height=p.height,
-                         sharpness=float(p.sharpness), brightness=float(p.brightness)) for p in c.photos],
+                         sharpness=float(p.sharpness), brightness=float(p.brightness), meta=p.meta) for p in c.photos],
         measurement=MeasurementOut(measured_on=m.measured_on, length_cm=float(m.length_cm),
                                    density_score=m.density_score, split_ends_score=m.split_ends_score,
                                    shine_score=m.shine_score, smoothness_score=m.smoothness_score,
+                                   frizz_score=m.frizz_score, oiliness_score=m.oiliness_score,
                                    source=m.source.value) if m else None,
     )
 
@@ -126,7 +130,8 @@ async def upload_photo(cid: uuid.UUID, db: DB, user: CurrentUser, angle: PhotoAn
         db.flush()
     storage.put(key, rep.jpeg, "image/jpeg")
     c.photos.append(CheckInPhoto(angle=angle, storage_key=key, width=rep.width, height=rep.height,
-                                 sharpness=rep.sharpness, brightness=rep.brightness))
+                                 sharpness=rep.sharpness, brightness=rep.brightness,
+                                 meta={"faces": rep.faces, "wb": list(rep.wb) if rep.wb else None}))
     db.commit()
     db.refresh(c)
     return ci_out(c)
@@ -214,6 +219,8 @@ def save_measurement(cid: uuid.UUID, data: MeasurementIn, db: DB, user: CurrentU
         split_ends_score=data.split_ends_score or ai.get("split_ends"),
         shine_score=data.shine_score or ai.get("shine"),
         smoothness_score=data.smoothness_score or ai.get("smoothness"),
+        frizz_score=ai.get("frizz"),
+        oiliness_score=ai.get("oiliness"),
         source=source or (MeasurementSource.AI_ASSISTED if ai else MeasurementSource.MANUAL),
     )
     c.measurement = m

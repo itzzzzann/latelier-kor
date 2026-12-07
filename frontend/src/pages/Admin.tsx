@@ -22,6 +22,7 @@ export default function Admin() {
   const users = useLoad(() => get<AdminUser[]>(`/admin/users${q ? `?q=${encodeURIComponent(q)}` : ""}`), [q]);
   const procs = useLoad(() => get<Procedure[]>("/admin/procedures"));
   const sus = useLoad(() => get<{ n: number; mean: number | null; ci95: number | null; items: string[]; per_item: number[]; comments: { score: number; comment: string; created_at: string }[] }>("/admin/sus"));
+  const rules = useLoad(() => get<{ code: string; accepted: number; rejected: number; acceptance: number; penalty: number }[]>("/admin/rules"));
   const incidents = useLoad(() => get<{ id: string; body: string; created_at: string }[]>("/admin/incidents"));
   const s = stats.data;
   return (
@@ -93,6 +94,23 @@ export default function Admin() {
             ))}
           </tbody>
         </table>
+      </div>
+      <div className="card">
+        <h3>Як користувачі реагують на поради</h3>
+        <p className="muted small" style={{ margin: "4px 0 10px" }}>
+          Частка прийнятих оцінюється з апріорі Beta(1, 1). Що частіше пораду відхиляють, то нижче вона в черзі (штраф до +2 до пріоритету); медичні поради не штрафуються.
+        </p>
+        {rules.data?.length === 0 && <p className="muted small">Відгуків ще немає.</p>}
+        {rules.data && rules.data.length > 0 && (
+          <table className="week">
+            <thead><tr><th>Правило</th><th>Прийнято</th><th>Відхилено</th><th>Частка прийнятих</th><th>Штраф</th></tr></thead>
+            <tbody>
+              {rules.data.map((r) => (
+                <tr key={r.code}><td>{r.code}</td><td>{r.accepted}</td><td>{r.rejected}</td><td>{Math.round(r.acceptance * 100)} %</td><td>+{r.penalty}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
       <div className="grid grid-2" style={{ alignItems: "start" }}>
         <div className="card">

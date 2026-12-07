@@ -301,3 +301,9 @@ textarea.input { min-height: 88px; resize: vertical; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 .empty { text-align: center; padding: 32px 16px; }
 .empty .cat { margin: 0 auto 12px; width: 56px; height: 56px; font-size: 28px; }
+
+/* камера з рамкою-підказкою */
+.cam { position: relative; border-radius: var(--r-m); overflow: hidden; background: #000; aspect-ratio: 3 / 4; max-height: 60vh; margin: 0 auto; }
+.cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cam__guide { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: rgba(255, 255, 255, .85); stroke-width: 2.5; pointer-events: none; }
+.cam__guide text { fill: #fff; stroke: none; font-size: 14px; font-family: var(--font-body); }

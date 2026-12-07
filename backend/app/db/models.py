@@ -315,6 +315,8 @@ class CheckInPhoto(Base):
     height: Mapped[int] = mapped_column(Integer)
     sharpness: Mapped[float] = mapped_column(Numeric(10, 2))
     brightness: Mapped[float] = mapped_column(Numeric(6, 2))
+    # {"faces": n розмитих облич, "wb": [R, G, B] множники балансу білого}
+    meta: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
 
     check_in: Mapped[CheckIn] = relationship(back_populates="photos")
@@ -332,6 +334,8 @@ class Measurement(Base):
     split_ends_score: Mapped[int | None] = mapped_column(SmallInteger)
     shine_score: Mapped[int | None] = mapped_column(SmallInteger)
     smoothness_score: Mapped[int | None] = mapped_column(SmallInteger)
+    frizz_score: Mapped[int | None] = mapped_column(SmallInteger)      # 5 – волосся лежить гладко
+    oiliness_score: Mapped[int | None] = mapped_column(SmallInteger)   # 5 – не жирніє
     source: Mapped[MeasurementSource] = mapped_column(_enum(MeasurementSource), default=MeasurementSource.MANUAL)
     # Точки еталона й волосся на фото (вимір за фото), для перевірки й експерименту
     calibration: Mapped[dict | None] = mapped_column(JSON, nullable=True)

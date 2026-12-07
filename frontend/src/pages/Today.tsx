@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { get, post, put } from "../api/client";
-import type { DiaryDay, Forecast, PlanItem, Profile, Recommendation, Today as TodayT } from "../api/types";
+import type { DiaryDay, Forecast, HealthIndex, PlanItem, Profile, Recommendation, Today as TodayT } from "../api/types";
 import { useAuth } from "../auth";
 import AdviceCard from "../components/AdviceCard";
 import { Confetti, Icon, Modal, Strand, catIcon, nextZone, toZone, useToast, zoneOf } from "../components/kit";
@@ -21,7 +21,7 @@ export default function Today() {
   const toast = useToast();
   const today = useLoad(() => get<TodayT>("/today"));
   const extra = useLoad(() =>
-    Promise.all([get<Profile | null>("/profile"), get<Forecast>("/forecast"), get<Recommendation[]>("/recommendations"), get<DiaryDay[]>("/diary")]),
+    Promise.all([get<Profile | null>("/profile"), get<Forecast>("/forecast"), get<Recommendation[]>("/recommendations"), get<DiaryDay[]>("/diary"), get<HealthIndex>("/health-index").catch(() => null)]),
   );
   const [heatAsk, setHeatAsk] = useState<PlanItem | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
@@ -29,6 +29,7 @@ export default function Today() {
   const [cutOpen, setCutOpen] = useState(false);
   const [cut, setCut] = useState({ cm: "", note: "" });
   const [party, setParty] = useState(0);
+  const [hiOpen, setHiOpen] = useState(false);
 
   if (today.loading && !today.data) return <Loading />;
   const t = today.data;
@@ -36,6 +37,7 @@ export default function Today() {
   const fc = extra.data?.[1] ?? null;
   const recs = extra.data?.[2] ?? [];
   const diary = extra.data?.[3] ?? [];
+  const hi = extra.data?.[4] ?? null;
   const current = fc?.last_length_cm ?? profile?.base_length_cm ?? null;
   const target = profile?.goal?.target_length_cm ?? null;
   const left = current != null && target != null ? Math.max(0, target - current) : null;
@@ -141,6 +143,15 @@ export default function Today() {
         </div>
 
         <div className="stack">
+          {hi?.score != null && (
+            <div className="panel spread" style={{ flexWrap: "nowrap" }}>
+              <div>
+                <h3>Стан волосся</h3>
+                <p className="muted small">Індекс {hi.label}. <button className="link small" onClick={() => setHiOpen(true)}>З чого складається</button></p>
+              </div>
+              <div className="progress-ring" style={{ ["--p" as string]: hi.score, width: 64, height: 64, fontSize: 18 }}>{hi.score}</div>
+            </div>
+          )}
           <div className="panel">
             <h3>Як волосся сьогодні?</h3>
             <div className="moods" style={{ margin: "14px 0 10px" }}>
@@ -185,6 +196,21 @@ export default function Today() {
           <Link to="/checkin" className="btn btn--primary btn--sm"><Icon name="camera" size={18} /> Зробити чекін</Link>
         </div>
       )}
+
+      <Modal open={hiOpen} onClose={() => setHiOpen(false)} title={`Індекс стану: ${hi?.score ?? "—"} зі 100`}>
+        <p className="muted small" style={{ marginBottom: 16 }}>Одне число з трьох складових. Якщо якоїсь даних ще немає, вона не враховується, а ваги інших перераховуються.</p>
+        <div className="list">
+          {([["condition", "Стан за останньою оцінкою фото", "густота, кінчики, блиск, гладкість, пушистість, жирність"], ["care", "Регулярність догляду", "частка виконаних кроків плану за 14 днів"], ["protection", "Захист від нагрівання", "гарячі укладання з термозахистом"]] as const).map(([k, l, d]) => (
+            <div key={k}>
+              <div className="spread"><b>{l}</b><span className="num">{hi?.parts[k] ?? "—"}</span></div>
+              <div style={{ height: 6, borderRadius: 3, background: "var(--mist)", margin: "6px 0" }}>
+                <div style={{ width: `${hi?.parts[k] ?? 0}%`, height: 6, borderRadius: 3, background: "var(--berry)" }} />
+              </div>
+              <div className="muted tiny">{d}{hi?.weights?.[k] ? ` · вага ${Math.round((hi.weights[k] ?? 0) * 100)} %` : " · ще немає даних"}</div>
+            </div>
+          ))}
+        </div>
+      </Modal>
 
       <Modal open={!!heatAsk} onClose={() => setHeatAsk(null)} title="Термозахист був?">
         <p className="muted" style={{ marginBottom: 18 }}>Гаряче укладання без захисту – найчастіша причина посічених кінчиків. Це впливає на поради.</p>
