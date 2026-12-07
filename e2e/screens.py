@@ -35,6 +35,14 @@ def checkin_flow(page):
         page.wait_for_timeout(800)
     png = OUT / "photo.png"
     png.write_bytes(noise_png())
+    # камера з рамкою-підказкою (у CI – фейковий пристрій Chromium)
+    cam_btn = page.locator("button:has-text('Зняти')").first
+    if cam_btn.count():
+        cam_btn.click()
+        page.wait_for_timeout(1800)
+        page.screenshot(path=str(OUT / "40b-camera.png"))
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(400)
     page.locator("input[type=file]").first.set_input_files(str(png))
     page.wait_for_selector("text=Фото підходить", timeout=15000)
     shot(page, "41-checkin-photos")
@@ -73,7 +81,7 @@ def shot(page, name):
 
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"])
         anon = b.new_page(viewport={"width": 1366, "height": 860})
         watch(anon)
         anon.goto(BASE + "/")
@@ -109,6 +117,8 @@ try:
                 shot(page, f"{name}-{label}")
             if label == "desk":
                 checkin_flow(page)
+            page.goto(BASE + "/today")
+            shot(page, "13-today-after-checkin")
                 page.goto(BASE + "/progress")
                 page.wait_for_timeout(1200)
                 btn = page.locator("button:has-text('Чому саме ця дата?')")

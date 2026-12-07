@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from app.api.deps import DB, CurrentUser
+from app.api.deps import DB, AdminAccount, CurrentUser
 from app.db.models import Measurement, PlanItem, ProcedureType, RecStatus, Recommendation
 from app.modules.analytics import service as svc
 from app.modules.care import service as care
@@ -180,3 +180,21 @@ def snooze(rid: uuid.UUID, db: DB, user: CurrentUser) -> RecOut:
     r.status, r.snoozed_until = RecStatus.SNOOZED, care.user_today(user) + timedelta(days=7)
     db.commit()
     return rec_out(db, r)
+
+
+@router.get("/health-index")
+def get_health_index(db: DB, user: CurrentUser) -> dict:
+    """Індекс стану волосся 0–100 (дипломна, за мотивами US 2021/0366614 A1)."""
+    return svc.health_for_user(db, user)
+
+
+@router.get("/admin/rules")
+def rules_feedback(_: AdminAccount, db: DB) -> list[dict]:
+    """Як користувачі реагують на кожне правило і як це змінює його пріоритет."""
+    fb = svc.rule_feedback(db)
+    out = []
+    for code, (acc, rej) in sorted(fb.items()):
+        out.append({"code": code, "accepted": acc, "rejected": rej,
+                    "acceptance": round(svc.acceptance(acc, rej), 3),
+                    "penalty": round(svc.FEEDBACK_WEIGHT * (1 - svc.acceptance(acc, rej)), 2)})
+    return out

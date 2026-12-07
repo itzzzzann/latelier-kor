@@ -43,6 +43,7 @@ export default function Progress() {
   const recs = useLoad(() => get<Recommendation[]>("/recommendations?include_closed=true"));
   const checkins = useLoad(() => get<CheckIn[]>("/checkins"));
   const [why, setWhy] = useState(false);
+  const [even, setEven] = useState(true);
   const [chart, setChart] = useState(false);
 
   const d = f.data;
@@ -138,13 +139,26 @@ export default function Progress() {
           {withPhotos.length >= 2 && (
             <div className="panel">
               <h3 style={{ marginBottom: 12 }}>До і після</h3>
-              <div style={{ maxWidth: 420 }}>
-                <BeforeAfter
-                  labels={[shortDate(withPhotos[withPhotos.length - 1].completed_at), shortDate(withPhotos[0].completed_at)]}
-                  before={<AuthImage path={`/checkins/${withPhotos[withPhotos.length - 1].id}/photos/${withPhotos[withPhotos.length - 1].photos[0].id}`} alt="Перший чекін" />}
-                  after={<AuthImage path={`/checkins/${withPhotos[0].id}/photos/${withPhotos[0].photos[0].id}`} alt="Останній чекін" />}
-                />
-              </div>
+              {(() => {
+                const first = withPhotos[withPhotos.length - 1];
+                const last = withPhotos[0];
+                // той самий ракурс на обох фото, якщо є
+                const pa = last.photos.find((p) => first.photos.some((q) => q.angle === p.angle)) ?? last.photos[0];
+                const pb = first.photos.find((q) => q.angle === pa.angle) ?? first.photos[0];
+                return (
+                  <div style={{ maxWidth: 420 }}>
+                    <BeforeAfter
+                      labels={[shortDate(first.completed_at), shortDate(last.completed_at)]}
+                      before={<AuthImage path={`/checkins/${first.id}/photos/${pb.id}`} alt="Перший чекін" wb={even ? pb.meta?.wb : null} />}
+                      after={<AuthImage path={`/checkins/${last.id}/photos/${pa.id}`} alt="Останній чекін" wb={even ? pa.meta?.wb : null} />}
+                    />
+                  </div>
+                );
+              })()}
+              <label className="check small" style={{ marginTop: 12 }}>
+                <input type="checkbox" checked={even} onChange={(e) => setEven(e.target.checked)} />
+                Вирівняти кольори (баланс білого), щоб освітлення не заважало порівнянню
+              </label>
               <p className="muted tiny" style={{ marginTop: 8 }}>Потягни повзунок, щоб порівняти перший і останній чекін.</p>
             </div>
           )}

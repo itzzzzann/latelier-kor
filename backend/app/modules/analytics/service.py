@@ -4,7 +4,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -158,12 +158,15 @@ def generate_recommendations(db: Session, user: User, f: Forecast) -> list[Recom
         days_since_trim=(care.user_today(user) - trims).days if trims else None,
         scalp=profile.scalp if profile else None,
         plan_codes=codes,
+        frizz=last.frizz_score if last else None,
+        oiliness=last.oiliness_score if last else None,
     )
     open_codes = set(db.scalars(select(Recommendation.rule_code).where(
         Recommendation.user_id == user.id, Recommendation.status.in_((RecStatus.NEW, RecStatus.SNOOZED)))))
     created = []
-    for a in evaluate(ctx):
-        if a.code in open_codes:
+    suppressed = suppressed_rules(db, user.id)
+    for a in rank_by_feedback(db, evaluate(ctx)):
+        if a.code in open_codes or a.code in suppressed:
             continue
         if len(open_codes) + len(created) >= MAX_SHOWN:
             break
@@ -173,6 +176,99 @@ def generate_recommendations(db: Session, user: User, f: Forecast) -> list[Recom
         created.append(r)
     db.flush()
     return created
+
+
+# ---------------------------------------------------------------- навчання на відгуках
+# За мотивами WO 2023/019150 A1: рекомендаційний рушій уточнюється з кожною реакцією
+# користувачів. Без великого датасету застосовано байєсівську оцінку частки прийнятих порад.
+SUPPRESS_DAYS = 30            # відхилену пораду не показуємо повторно місяць
+SUPPRESS_DAYS_DOING = 180     # «Вже так роблю» – пів року
+FEEDBACK_WEIGHT = 2.0         # наскільки сильно частка відмов знижує пріоритет
+
+
+def rule_feedback(db: Session) -> dict[str, tuple[int, int]]:
+    """Кількість прийнятих і відхилених порад за кожним правилом серед усіх користувачів."""
+    rows = db.execute(select(Recommendation.rule_code, Recommendation.status, func.count())
+                      .where(Recommendation.status.in_((RecStatus.ACCEPTED, RecStatus.REJECTED)))
+                      .group_by(Recommendation.rule_code, Recommendation.status)).all()
+    out: dict[str, list[int]] = {}
+    for code, status, n in rows:
+        acc_rej = out.setdefault(code, [0, 0])
+        acc_rej[0 if status == RecStatus.ACCEPTED else 1] += int(n)
+    return {k: (v[0], v[1]) for k, v in out.items()}
+
+
+def acceptance(accepted: int, rejected: int) -> float:
+    """Оцінка частки прийнятих з апріорі Beta(1, 1) (правило наступності Лапласа)."""
+    return (accepted + 1) / (accepted + rejected + 2)
+
+
+def rank_by_feedback(db: Session, advice: list) -> list:
+    """Сортує поради: базовий пріоритет правила + штраф за частку відмов.
+    Медичні поради (BR-11) не штрафуються – вони завжди перші."""
+    fb = rule_feedback(db)
+
+    def score(a) -> float:
+        if a.medical:
+            return a.priority
+        acc, rej = fb.get(a.code, (0, 0))
+        return a.priority + FEEDBACK_WEIGHT * (1 - acceptance(acc, rej))
+
+    return sorted(advice, key=score)
+
+
+def suppressed_rules(db: Session, user_id) -> set[str]:
+    """Правила, які цей користувач нещодавно відхилив."""
+    now = datetime.now(timezone.utc)
+    out = set()
+    for r in db.scalars(select(Recommendation).where(Recommendation.user_id == user_id,
+                                                     Recommendation.status == RecStatus.REJECTED)):
+        days = SUPPRESS_DAYS_DOING if (r.reject_reason or "").startswith("Вже так роблю") else SUPPRESS_DAYS
+        created = r.created_at if r.created_at.tzinfo else r.created_at.replace(tzinfo=timezone.utc)
+        if (now - created).days < days:
+            out.add(r.rule_code)
+    return out
+
+
+# ---------------------------------------------------------------- індекс стану волосся
+# За мотивами US 2021/0366614 A1 (бал і рейтинг стану): одна зрозуміла метрика 0–100.
+HEALTH_WEIGHTS = {"condition": 0.5, "care": 0.35, "protection": 0.15}
+
+
+def health_index(scores: dict[str, int | None], regularity: float | None,
+                 heat_unprotected_share: float | None) -> dict:
+    """Індекс = зважене середнє доступних складових; відсутні складові не штрафують,
+    ваги нормуються на наявні."""
+    vals = [v for v in scores.values() if v is not None]
+    parts: dict[str, float] = {}
+    if vals:
+        parts["condition"] = (sum(vals) / len(vals) - 1) / 4 * 100
+    if regularity is not None:
+        parts["care"] = max(0.0, min(1.0, regularity)) * 100
+    if heat_unprotected_share is not None:
+        parts["protection"] = (1 - max(0.0, min(1.0, heat_unprotected_share))) * 100
+    if not parts:
+        return {"score": None, "parts": {}, "label": None}
+    w = sum(HEALTH_WEIGHTS[k] for k in parts)
+    score = round(sum(HEALTH_WEIGHTS[k] * v for k, v in parts.items()) / w)
+    label = "відмінний" if score >= 85 else "добрий" if score >= 70 else "задовільний" if score >= 50 else "потребує уваги"
+    return {"score": score, "label": label, "parts": {k: round(v) for k, v in parts.items()},
+            "weights": {k: HEALTH_WEIGHTS[k] for k in parts}}
+
+
+def health_for_user(db: Session, user: User) -> dict:
+    ms = _measurements(db, user.id)
+    last = next((m for m in reversed(ms) if m.density_score is not None or m.shine_score is not None), None)
+    scores = {} if last is None else {
+        "density": last.density_score, "split_ends": last.split_ends_score, "shine": last.shine_score,
+        "smoothness": last.smoothness_score, "frizz": last.frizz_score, "oiliness": last.oiliness_score}
+    today = care.user_today(user)
+    reg = care.regularity(db, user.id, today)
+    f = db.scalar(select(Forecast).where(Forecast.user_id == user.id).order_by(Forecast.created_at.desc()))
+    heat = (f.factors or {}).get("heat_unprotected_share") if f else None
+    out = health_index(scores, reg, heat)
+    out["scores"] = {k: v for k, v in scores.items() if v is not None}
+    return out
 
 
 def goal_of(db: Session, f: Forecast) -> CareGoal | None:

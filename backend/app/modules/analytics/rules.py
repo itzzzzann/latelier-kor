@@ -1,4 +1,5 @@
-"""Експертні правила рекомендацій «умова → дія» R-01…R-11 (курсова, підрозд. 2.5).
+"""Експертні правила рекомендацій «умова → дія» R-01…R-11 (курсова, підрозд. 2.5)
+і R-12…R-13 (дипломна: пушистість і жирність за WO 2022/109096 A1).
 
 Правила детерміновані: ШІ лише перефразовує пояснення, а множина можливих дій
 контрольована. Поради з медичною ознакою (medical=True) не змінюють план
@@ -25,6 +26,8 @@ class Context:
     days_since_trim: int | None
     scalp: str | None
     plan_codes: set[str]
+    frizz: int | None = None          # 1–5, 5 – лежить гладко (дипломна)
+    oiliness: int | None = None       # 1–5, 5 – не жирніє (дипломна)
 
 
 @dataclass
@@ -86,4 +89,14 @@ def evaluate(c: Context) -> list[Advice]:
         out.append(Advice("R-11", "Масаж шкіри голови",
                           "Для жирної шкіри голови щоденний масаж покращує мікроциркуляцію без обтяження довжини.",
                           3, {"procedure_code": "SCALP_MASSAGE", "recurrence": "DAILY"}))
+    if c.frizz is not None and c.frizz <= 2 and "CONDITIONER" not in c.plan_codes:
+        out.append(Advice("R-12", "Кондиціонер після кожного миття",
+                          "Волосся помітно пушиться – кутикула розкрита й втрачає вологу. "
+                          "Кондиціонер після миття її згладжує.", 2,
+                          {"procedure_code": "CONDITIONER", "recurrence": "EVERY:3"}))
+    if c.oiliness is not None and c.oiliness <= 2 and "CLARIFY" not in c.plan_codes:
+        out.append(Advice("R-13", "Глибоке очищення раз на тиждень",
+                          "Біля коренів накопичується себум і залишки засобів. "
+                          "Очищувальний шампунь раз на тиждень повертає легкість без пересушування довжини.", 3,
+                          {"procedure_code": "CLARIFY", "recurrence": "WEEKLY:SA"}))
     return sorted(out, key=lambda a: a.priority)

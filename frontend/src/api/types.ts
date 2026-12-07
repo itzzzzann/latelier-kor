@@ -103,6 +103,7 @@ export interface Photo {
   height: number;
   sharpness: number;
   brightness: number;
+  meta?: { faces?: number; wb?: [number, number, number] | null } | null;
 }
 
 export interface CheckIn {
@@ -111,7 +112,7 @@ export interface CheckIn {
   created_at: string;
   completed_at: string | null;
   ai_attempts: number;
-  ai_result: { density: number; split_ends: number; shine: number; smoothness: number; comment?: string } | null;
+  ai_result: { density: number; split_ends: number; shine: number; smoothness: number; frizz?: number; oiliness?: number; comment?: string } | null;
   photos: Photo[];
   measurement: {
     measured_on: string;
@@ -120,6 +121,8 @@ export interface CheckIn {
     split_ends_score: number | null;
     shine_score: number | null;
     smoothness_score: number | null;
+    frizz_score?: number | null;
+    oiliness_score?: number | null;
     source: string;
   } | null;
 }
@@ -165,4 +168,12 @@ export interface Notice {
   link: string | null;
   created_at: string;
   read: boolean;
+}
+
+export interface HealthIndex {
+  score: number | null;
+  label: string | null;
+  parts: Partial<Record<"condition" | "care" | "protection", number>>;
+  weights?: Partial<Record<"condition" | "care" | "protection", number>>;
+  scores?: Record<string, number>;
 }
