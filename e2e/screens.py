@@ -117,8 +117,8 @@ try:
                 shot(page, f"{name}-{label}")
             if label == "desk":
                 checkin_flow(page)
-            page.goto(BASE + "/today")
-            shot(page, "13-today-after-checkin")
+                page.goto(BASE + "/today")
+                shot(page, "13-today-after-checkin")
                 page.goto(BASE + "/progress")
                 page.wait_for_timeout(1200)
                 btn = page.locator("button:has-text('Чому саме ця дата?')")
